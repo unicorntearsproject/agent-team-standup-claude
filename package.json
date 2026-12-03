@@ -1,0 +1,46 @@
+{
+  "name": "agent-team-standup",
+  "version": "0.1.0",
+  "description": "Stand up a team of Claude Code agents: roles, team rules, a safety guard, a shared wiki hub and an in-flight board.",
+  "license": "MIT",
+  "author": "Unicorn Tears Project",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unicorntearsproject/agent-team-standup-claude.git"
+  },
+  "type": "module",
+  "bin": {
+    "ats": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "framework",
+    "modules",
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD_PARTY_LICENSES.md"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "packageManager": "yarn@4.17.1",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "test": "node --test --test-reporter=dot \"test/**/*.test.ts\"",
+    "check": "yarn typecheck && yarn lint && yarn test",
+    "prepack": "yarn build"
+  },
+  "dependencies": {
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,27 @@
+# Build output and dependencies
+dist/
+node_modules/
+.yarn/*
+!.yarn/releases
+.pnp.*
+
+# Lockfiles from other package managers (this project uses yarn)
+package-lock.json
+pnpm-lock.yaml
+
+# Terraform working state
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+.terragrunt-cache/
+
+# Local and secret files
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.claude/settings.local.json
+notes.txt
+todo.txt

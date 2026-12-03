@@ -1,0 +1,19 @@
+# Documentation
+
+- **Owner:** Unicorn Tears Project
+- **Status:** Maintained
+- **Last updated:** 2026-12-02
+
+Every page, with one line on what it covers.
+
+## Using it
+
+- [Roadmap](planning/roadmap.md): the build phases and where each one stands.
+
+## Decisions
+
+- [Decision log](planning/decisions.md): dated decisions, and whether the owner or an agent made each one.
+- [ADR 0001](adr/0001-framework-and-team-repos.md): the framework and each team live in separate repositories.
+- [ADR 0002](adr/0002-typescript-cli.md): one cross-platform CLI in TypeScript on Node, managed with yarn.
+- [ADR 0003](adr/0003-one-source-of-truth.md): one source of truth; role folders are generated.
+- [ADR 0004](adr/0004-front-ends-and-session-names.md): three front-ends, with session names set by hooks.

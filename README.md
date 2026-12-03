@@ -1,0 +1,35 @@
+# agent-team-standup
+
+Stand up a team of Claude Code agents that work together like a real team. A Strategist plans and hands out work. Specialist roles each have their own brief. Shared team rules apply to everyone, a safety guard stops destructive commands for a human OK, and a shared wiki holds what the team knows.
+
+> **Status:** pre-alpha (0.x). The design is settled ([ADRs](docs/adr/)); the build is under way ([roadmap](docs/planning/roadmap.md)).
+
+## What you get
+
+- **A team from a catalog of roles.** Setup asks one question per role: add or skip. The Strategist is always on.
+- **Rules that load by themselves.** Team rules, the role's brief, rules for each kind of work, and the rules of each of your projects.
+- **A safety guard** on every shell command. Folder deletes and a few never-right commands are blocked outright. Anything else destructive stops for your OK, in every permission mode.
+- **A shared knowledge base** through [agent-wiki](https://github.com/xinhuagu/agent-wiki). It syncs at session start and after each commit, with no timers.
+- **An in-flight board** showing what everyone is working on: a wiki page, or a private web page on your own AWS account.
+- **Works in the CLI, the Claude desktop app and VS Code.** In VS Code, sessions name themselves, so you don't need `/rename`.
+
+## How it fits together
+
+Your team is a small repository of its own, beside your projects. It holds a `team.toml` and the framework as a dependency:
+
+```text
+~/projects/
+  acme-team/        # your team: team.toml, notes, overrides, the hub
+  acme-web/         # your projects, listed in team.toml
+  acme-infra/
+```
+
+`ats prepare` generates one folder per role, with its rules, guard and settings. You open a session in that folder in any front-end.
+
+## Documentation
+
+[docs/README.md](docs/README.md) indexes every page.
+
+## License
+
+[MIT](LICENSE). Third-party licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
