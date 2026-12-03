@@ -41,7 +41,10 @@ export const PATTERNS: SecretPattern[] = [
     pattern: new RegExp(
       '\\b(password|passwd|api[_-]?key|apikey|auth[_-]?token|access[_-]?token|client[_-]?secret|' +
         'webhook[_-]?key|signing[_-]?secret|origin[_-]?verify[_-]?secret)\\b["\']?\\s*[:=]\\s*["\']?' +
-        '(?!\\[REDACTED|<|\\$\\{|\\$\\(|ENV|process\\.env|example|changeme|xxx|\\*\\*\\*)[A-Za-z0-9/+=_\\-.]{12,}',
+        '(?!\\[REDACTED|<|\\$\\{|\\$\\(|ENV|process\\.env|example|changeme|xxx|\\*\\*\\*)' +
+        // Code, not a value: a property chain followed by ?. ?? ( ) or ; (match.groups?.p).
+        '(?![A-Za-z_$][\\w$]*(?:\\??\\.[A-Za-z_$][\\w$]*)+(?:\\?\\.|\\?\\?|\\(|\\)|;))' +
+        '[A-Za-z0-9/+=_\\-.]{12,}',
       'gi',
     ),
   },

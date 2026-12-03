@@ -71,3 +71,13 @@ test('walks folders, skips .git and node_modules and binary files, flags missing
   assert.equal(result.files, 2);
   assert.deepEqual(result.unreadable, [join(dir, 'missing')]);
 });
+
+test('code that reads a secret is not a finding; a quoted or .env value still is', () => {
+  const word = ['pass', 'word'].join('');
+  assert.deepEqual(kinds(`const ${word} = match.groups?.p ?? '';`), []);
+  assert.deepEqual(kinds(`apiKey: config.secrets.apiKey;`), []);
+  assert.deepEqual(kinds(`${word} = "Sup3r.secret${'9'.repeat(6)}"`), [
+    'generic secret assignment',
+  ]);
+  assert.deepEqual(kinds(`API_KEY=abcdef${'7'.repeat(8)}.xyz`), ['generic secret assignment']);
+});

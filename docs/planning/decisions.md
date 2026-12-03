@@ -24,3 +24,6 @@ Dated decisions, newest last. Each entry says who decided it: the owner or an ag
 | 2026-12-02 | Generated team files go under `roles/`, so the team rules (`roles/CLAUDE.md`) are a parent of every role folder. VS Code tab layout opens `roles/`. | agent |
 | 2026-12-02 | The access-manager role is kept as an optional, generic "Access Manager" for IP allowlists, including the board's. | agent |
 | 2026-12-02 | The board's AWS module defaults to a CloudFront Function IP allowlist (about $0/month); WAF is optional ([ADR 0005](../adr/0005-in-flight-board-hosting.md)). | agent |
+| 2026-12-02 | Until the npm release, teams install the framework from GitHub (`github:…#main`). The scaffolded `.yarnrc.yml` approves that URL (Yarn 4.17 `approvedGitRepositories`). A `prepare` script builds `dist/` for npm and npx installs from git. Local checkouts use `portal:`; `link:` is refused because it installs no bin. | agent |
+| 2026-12-02 | The guard hook command carries only `--policy`. Its strict argument parsing (fail closed) stays. | agent |
+| 2026-12-02 | CI runs on Node 22, 24 and 26 and installs corepack explicitly, since Node 25+ no longer bundles it. | agent |
