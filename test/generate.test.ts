@@ -6,6 +6,7 @@ import { catalog } from '../src/catalog.ts';
 import { loadTeam } from '../src/config/load.ts';
 import { planFiles } from '../src/generate/plan.ts';
 import { writePlan } from '../src/generate/prepare.ts';
+import { guardHook } from '../src/guard/command.ts';
 import { exampleTeam, teamWith } from './helpers.ts';
 
 /** A team with every catalog role, the hub and the AWS board on: the widest render. */
@@ -72,10 +73,29 @@ test('the settings ask list comes from the compiled guard policy', () => {
   assert.deepEqual(policy.packs, ['core', 'git', 'sql', 'terraform', 'aws']);
   assert.equal(settings.model, 'fable');
   assert.equal(settings.effortLevel, 'medium');
-  assert.match(
-    settings.hooks.PreToolUse[0].hooks[0].command,
-    /guard --policy ".*guard\.json" --team "/,
+  assert.match(settings.hooks.PreToolUse[0].hooks[0].command, /guard --policy ".*guard\.json"$/);
+});
+
+test('the generated guard hook command runs: it blocks rm -rf and lets ls through', async () => {
+  const root = exampleTeam();
+  const config = loadTeam(root);
+  writePlan(root, planFiles(config).files);
+  const settings = JSON.parse(
+    readFileSync(join(root, 'roles', 'qa', '.claude', 'settings.json'), 'utf8'),
   );
+  const commandLine: string = settings.hooks.PreToolUse[0].hooks[0].command;
+  const args = [...commandLine.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2] ?? '');
+  const guardArgs = args.slice(args.indexOf('guard') + 1);
+  const call = (cmd: string) =>
+    JSON.stringify({
+      tool_name: 'Bash',
+      tool_input: { command: cmd },
+      cwd: join(root, 'roles', 'qa'),
+    });
+  const blocked = await guardHook(guardArgs, call('rm -rf build'));
+  assert.equal(blocked.code, 2);
+  assert.doesNotMatch(blocked.stderr, /policy is broken/);
+  assert.equal((await guardHook(guardArgs, call('ls -la'))).code, 0);
 });
 
 test('the tab layout settings carry the /role hooks and no model', () => {

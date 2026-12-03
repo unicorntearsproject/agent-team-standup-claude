@@ -28,10 +28,14 @@ function quote(path: string): string {
   return `"${path}"`;
 }
 
-/** The shell command a hook runs: `node "<cli>" <args…>`. */
+/** The shell command a hook runs: `node "<cli>" <args…> --team "<root>"`. */
 export function hookCommand(config: TeamConfig, ...args: string[]): string {
-  const parts = ['node', quote(CLI_ENTRY), ...args, '--team', quote(config.root)];
-  return parts.join(' ');
+  return cliCommand(...args, '--team', quote(config.root));
+}
+
+/** `node "<cli>" <args…>`, for hooks that take no `--team`, such as the guard. */
+function cliCommand(...args: string[]): string {
+  return ['node', quote(CLI_ENTRY), ...args].join(' ');
 }
 
 function command(text: string, timeout: number) {
@@ -53,11 +57,12 @@ function baseSettings(config: TeamConfig, permissions: Permissions): Record<stri
   };
 }
 
+/** The guard reads only its compiled policy and rejects any other argument (fail closed). */
 function guardHook(config: TeamConfig) {
   const policy = join(config.root, STATE_DIR, 'guard.json');
   return {
     matcher: 'Bash|PowerShell',
-    hooks: [command(hookCommand(config, 'guard', '--policy', quote(policy)), 10)],
+    hooks: [command(cliCommand('guard', '--policy', quote(policy)), 10)],
   };
 }
 

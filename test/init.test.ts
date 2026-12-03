@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { teamRoles } from '../src/catalog.ts';
+import { loadTeam } from '../src/config/load.ts';
+import { ConfigError, UsageError } from '../src/errors.ts';
+import { checkAnswers, defaultPrefix } from '../src/init/answers.ts';
+import { checkAws, principalArn } from '../src/init/aws-check.ts';
+import { frameworkSpec } from '../src/init/command.ts';
+import { askAnswers, type Prompter, siblingRepos } from '../src/init/questions.ts';
+import { FRAMEWORK_SPEC, scaffold } from '../src/init/scaffold.ts';
+
+function scripted(answers: Record<string, string>): Prompter & { asked: string[] } {
+  const asked: string[] = [];
+  return {
+    asked,
+    async ask(question, fallback) {
+      asked.push(question);
+      const key = Object.keys(answers).find((k) => question.includes(k));
+      return key !== undefined ? (answers[key] ?? '') : (fallback ?? '');
+    },
+    close() {},
+  };
+}
+
+test('defaultPrefix uses initials or the single word', () => {
+  assert.equal(defaultPrefix('Acme Widgets'), 'AW');
+  assert.equal(defaultPrefix('acme'), 'ACME');
+});
+
+test('answers are checked, with every problem listed', () => {
+  assert.throws(
+    () =>
+      checkAnswers({
+        roles: ['wizard', 'hub'],
+        board: { enabled: true, hosting: 'aws' },
+        frontend: 'emacs',
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof ConfigError);
+      const text = error.problems.join('\n');
+      for (const want of [
+        /name is required/,
+        /no role "wizard"/,
+        /"hub" needs hub/,
+        /needs board\.aws/,
+        /frontend/,
+      ]) {
+        assert.match(text, want);
+      }
+      return true;
+    },
+  );
+  const ok = checkAnswers({ name: 'Acme', roles: ['qa'], packs: ['git'] });
+  assert.deepEqual(ok.roles, ['strategist', 'qa']);
+  assert.deepEqual(ok.packs, ['core', 'git']);
+});
+
+test('a scaffolded team loads and prepares, and nothing is overwritten', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ats-init-'));
+  const answers = checkAnswers({
+    name: 'Acme Widgets',
+    owner: 'Sam',
+    projects: [{ path: '../web' }],
+    roles: ['strategist', 'code', 'hub'],
+    hub: { enabled: true, repo: 'git@example.com:acme/hub.git' },
+    board: { enabled: true, hosting: 'aws', aws: { profile: 'acme', region: 'us-east-1' } },
+    packs: ['core', 'git', 'stripe'],
+    people: { sam: ['strategist'] },
+  });
+  writeFileSync(join(root, 'README.md'), 'mine\n');
+  const written = scaffold(root, answers, 'link:../framework');
+  assert.ok(!written.includes('README.md'));
+  assert.equal(readFileSync(join(root, 'README.md'), 'utf8'), 'mine\n');
+  assert.match(readFileSync(join(root, '.yarnrc.yml'), 'utf8'), /nodeLinker: node-modules/);
+  assert.match(readFileSync(join(root, '.gitignore'), 'utf8'), /^roles\/$/m);
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.dependencies['agent-team-standup'], 'link:../framework');
+  // The AWS board needs its bucket filled in after deploying the module, so set one to load.
+  const toml = readFileSync(join(root, 'team.toml'), 'utf8').replace('bucket = ""', 'bucket = "b"');
+  writeFileSync(join(root, 'team.toml'), toml);
+  const config = loadTeam(root);
+  assert.equal(config.team.prefix, 'AW');
+  assert.deepEqual(config.guard.packs, ['core', 'git', 'stripe']);
+  assert.deepEqual(
+    teamRoles(config).map((r) => r.id),
+    ['strategist', 'code', 'hub'],
+  );
+  assert.equal(config.projects[0]?.name, 'web');
+});
+
+test('the questions ask one add-or-skip per role and skip the hub role without a hub', async () => {
+  const parent = mkdtempSync(join(tmpdir(), 'ats-q-'));
+  mkdirSync(join(parent, 'web', '.git'), { recursive: true });
+  const team = join(parent, 'team');
+  mkdirSync(team);
+  assert.deepEqual(siblingRepos(team), ['web']);
+  const prompter = scripted({
+    'Team name': 'Acme',
+    'shared wiki hub': 'n',
+    'in-flight board': 'n',
+    'Add Debugger': 'n',
+  });
+  const answers = await askAnswers(team, prompter);
+  assert.ok(!prompter.asked.some((q) => q.includes('Add Hub Keeper')));
+  assert.ok(!prompter.asked.some((q) => q.includes('Add Strategist')));
+  assert.ok(answers.roles.includes('code'), 'suggested roles default to yes');
+  assert.ok(!answers.roles.includes('debugger'));
+  assert.ok(!answers.roles.includes('marketing'), 'optional roles default to no');
+  assert.deepEqual(answers.projects, [{ name: 'web', path: '../web' }]);
+});
+
+test('the AWS check reads identity, simulates permissions and reports what is missing', () => {
+  const calls: string[][] = [];
+  const result = checkAws('p', 'us-east-1', (args) => {
+    calls.push(args);
+    if (args[0] === 'sts') {
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          Account: '111122223333',
+          Arn: 'arn:aws:sts::111122223333:assumed-role/Dev/me',
+        }),
+        stderr: '',
+      };
+    }
+    const names = args.slice(args.indexOf('--action-names') + 1, args.indexOf('--profile'));
+    const results = names.map((n) => ({
+      EvalActionName: n,
+      EvalDecision: n === 's3:CreateBucket' ? 'implicitDeny' : 'allowed',
+    }));
+    return { code: 0, stdout: JSON.stringify({ EvaluationResults: results }), stderr: '' };
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.missing, ['s3:CreateBucket']);
+  assert.ok(calls.every((c) => c.includes('--profile') && c.includes('p')));
+  assert.equal(
+    principalArn('arn:aws:sts::111122223333:assumed-role/Dev/me'),
+    'arn:aws:iam::111122223333:role/Dev',
+  );
+  const noCli = checkAws('p', 'r', () => ({ code: 127, stdout: '', stderr: '' }));
+  assert.equal(noCli.ok, false);
+  assert.match(noCli.notes[0] ?? '', /not installed/);
+});
+
+test('init refuses a link: framework, which would install no ats command', () => {
+  assert.equal(frameworkSpec(undefined), FRAMEWORK_SPEC);
+  assert.equal(frameworkSpec('portal:../fw'), 'portal:../fw');
+  assert.throws(
+    () => frameworkSpec('link:../fw'),
+    (e: unknown) => e instanceof UsageError && /portal:\.\.\/fw/.test(e.message),
+  );
+});

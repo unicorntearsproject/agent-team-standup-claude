@@ -1,0 +1,79 @@
+# Setup for agents
+
+- **Owner:** Unicorn Tears Project
+- **Status:** Maintained
+- **Last updated:** 2026-12-02
+
+The usual way to set up a team: a person asks an agent they already use to do it. If you are that agent, follow these steps in order. The person makes every choice; you collect their answers and run the commands.
+
+## 1. Check the tools
+
+Run each of these and stop if one fails, telling the person what to install:
+
+```sh
+node --version      # 22.18 or later
+yarn --version      # 4.x; if missing or 1.x: corepack enable
+claude --version
+git --version
+```
+
+## 2. Find the place
+
+The team folder goes **beside** the projects it serves, in their parent folder (see [Getting started](getting-started.md#where-the-team-goes)). List the git repositories in that parent folder and ask the person:
+
+- Which of these projects should the team work on?
+- What should the team folder be called? Suggest `<name>-team`.
+
+## 3. Ask the questions
+
+Ask one question at a time, offering the suggestion in brackets:
+
+1. **Team name**, and a short **session prefix** (suggest the initials, uppercased). Every session name starts with it, such as `AW Strategist`.
+2. **Their name**, as the agents should refer to them.
+3. **How they run sessions:** `cli` (terminal), `desktop` (the Claude desktop app), `vscode-windows` (a VS Code window per role), or `vscode-tabs` (one VS Code window, a Claude tab per role). See [Front-ends](front-ends.md).
+4. **Shared wiki hub?** A git repository of shared knowledge, read through [agent-wiki](https://github.com/xinhuagu/agent-wiki). If yes, ask for the repository URL (it can be added later).
+5. **In-flight board?** If yes: host it on their own AWS account? Only offer AWS if `aws sts get-caller-identity` works for a profile they name. The [board](board.md) page lists what the AWS module creates and costs.
+6. **Roles: one add-or-skip question each.** Read the roles from `framework/roles/*/role.toml` in this repository (`title`, `summary`; `suggested = true` means suggest yes). Skip `strategist` (always on) and skip `hub` unless they chose the hub.
+7. **Extra guard packs:** `kubernetes`, `rails`, `stripe`, `email` ([guard](guard.md)). The default packs are on already.
+
+## 4. Write the answers file
+
+Write the answers as JSON, outside any repository (for example, in your scratch folder):
+
+```json
+{
+  "name": "Acme Widgets",
+  "prefix": "AW",
+  "owner": "Sam",
+  "projects": [{ "path": "../acme-web" }, { "path": "../acme-infra" }],
+  "frontend": "vscode-tabs",
+  "hub": { "enabled": true, "repo": "git@example.com:acme/acme-hub.git" },
+  "board": { "enabled": true, "hosting": "aws", "aws": { "profile": "acme", "region": "us-east-1" } },
+  "roles": ["strategist", "hub", "code", "qa", "debugger"],
+  "packs": ["core", "git", "sql", "terraform", "aws", "kubernetes"]
+}
+```
+
+- Project paths are relative to the team folder.
+- Leave out `hub.repo` if they don't have one yet.
+- `board.hosting` is `wiki` or `aws`. `aws` needs `board.aws`.
+- `packs` replaces the default list, so include the defaults you keep. `core` is always added.
+- Optional: `people`, mapping each person's id to the roles they use, such as `{ "sam": ["strategist", "qa"] }`.
+
+## 5. Run init
+
+From the parent folder:
+
+```sh
+npx -y github:unicorntearsproject/agent-team-standup-claude init <team-folder> --answers <answers.json>
+```
+
+Init checks the answers and lists every problem at once. Fix them and run it again. On success it has written the team files, installed the framework, and generated `roles/`.
+
+## 6. Finish
+
+- If they chose the hub with a repository: `cd <team-folder> && yarn ats hub clone`.
+- If they chose the AWS board: walk them through [deploying the board module](board.md). It creates billed (if tiny) resources in their account, so they approve that step themselves.
+- Run `yarn ats doctor` and fix what it reports.
+- Tell them how to start, for their front-end ([Front-ends](front-ends.md)). The usual first step is `yarn ats start strategist`.
+- Delete the answers file.

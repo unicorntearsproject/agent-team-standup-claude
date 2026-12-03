@@ -1,0 +1,53 @@
+# Front-ends
+
+- **Owner:** Unicorn Tears Project
+- **Status:** Maintained
+- **Last updated:** 2026-12-02
+
+A team works in the Claude Code CLI, the Claude desktop app and VS Code. Set your usual one in `team.toml` under `[launch] frontend`. It changes the instructions the roles get, not what you're allowed to do.
+
+Sessions message each other by **session name**, such as `ACME QA Team`. Every layout below names its sessions automatically, so you never have to `/rename` them by hand. The names come from hooks that `ats prepare` generates ([ADR 0004](adr/0004-front-ends-and-session-names.md)).
+
+## Terminal (`cli`)
+
+One terminal per role:
+
+```sh
+yarn ats start strategist
+yarn ats start qa -- --continue     # anything after -- goes to claude
+```
+
+`ats start` regenerates the role's folder, then runs `claude` in it with the role's session name, model and effort.
+
+## Claude desktop app (`desktop`)
+
+Open the Strategist's folder (`roles/strategist`) as a session. The Strategist starts other roles as their own top-level sessions, filed under a sidebar section named after the team. The steps it follows are in the generated `roles/desktop-sessions.md`. Each role folder's start-up hook sets the session's title, so the name survives a restart.
+
+## VS Code, a window per role (`vscode-windows`)
+
+```sh
+yarn ats open strategist     # a new window on roles/strategist
+```
+
+Open a Claude session in each window. The folder's start-up hook names it for the role.
+
+## VS Code, one window with a tab per role (`vscode-tabs`)
+
+```sh
+yarn ats open                # roles/ in the current window
+```
+
+1. Open a new Claude tab.
+2. Type `/role qa` (any role id from `roles/TEAM.md`). The tab is renamed `ACME QA Team` and gets the QA brief.
+3. Repeat for each role you want open.
+
+When you reopen the folder later, VS Code restores the tabs and their conversations. Each restored tab gets its name back automatically on its first start-up or prompt, because the team remembers which conversation took which role (`.ats/sessions.json`). No `/rename` round needed.
+
+Limits of this layout, which the per-role layouts don't have:
+
+- All tabs share the `roles/` folder settings, so they run on the model you choose in the tab, not the role's model from `TEAM.md`. Switch with `/model` if the role calls for a different one.
+- The guard and permissions are the team's, identical for every tab.
+
+## Trusting role folders
+
+Claude Code asks once per folder whether you trust it. Accept it for each role folder (or for `roles/` in the tab layout). Until then, Claude Code ignores the folder's extra project folders, so the role can't read the projects.

@@ -8,6 +8,11 @@ Every page, with one line on what it covers.
 
 ## Using it
 
+- [Getting started](getting-started.md): what you need, where the team folder goes, and creating a team by hand.
+- [Setup for agents](setup-for-agents.md): the steps an agent follows to set up a team for a person; the usual way.
+- [Front-ends](front-ends.md): running the team in the terminal, the desktop app, or VS Code (a window or a tab per role).
+- [Configuration](configuration.md): every `team.toml` key and the `overrides/` folder.
+- [The ats command](cli.md): every command, its options and exit codes.
 - [Safety guard](guard.md): what the guard blocks and asks about, its rule packs, and how a team adds rules.
 - [In-flight board](board.md): the board's data, the wiki and AWS hosting options, and publishing.
 - [Roadmap](planning/roadmap.md): the build phases and where each one stands.

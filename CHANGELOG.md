@@ -16,3 +16,6 @@ All notable changes to this project are documented here. The format follows
 - `ats hub sync|health|clone`: the shared knowledge base, with automatic resolution of clashes in generated pages.
 - `ats board check|render|publish`: the in-flight board, plus an optional AWS module (private S3, CloudFront, IP allowlist).
 - `ats secret-scan`: finds secrets in files before they are shared.
+- `ats init`: creates a team from setup questions (one add-or-skip per role) or from an answers file written by an agent, checks AWS access and IAM permissions before offering the AWS board, then installs and prepares.
+- `ats start`, `ats open` and `ats doctor`: start a role in the terminal, open roles in VS Code, and check a team's setup.
+- Docs: getting started, setup for agents, front-ends, the `team.toml` reference and the CLI reference.

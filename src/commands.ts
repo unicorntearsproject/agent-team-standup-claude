@@ -16,7 +16,21 @@ function lazy(
 }
 
 export const commands: Record<string, Command> = {
+  init: lazy(
+    'Create a team: setup questions, team files, install, prepare',
+    () => import('./init/command.ts'),
+  ),
   prepare: lazy('Generate the role folders from team.toml', () => import('./commands/prepare.ts')),
+  start: lazy('Start a role in the terminal (claude)', async () => ({
+    run: (await import('./commands/launch.ts')).start,
+  })),
+  open: lazy('Open a role, or all roles, in VS Code', async () => ({
+    run: (await import('./commands/launch.ts')).open,
+  })),
+  doctor: lazy(
+    'Check the team setup and say how to fix problems',
+    () => import('./commands/doctor.ts'),
+  ),
   hub: lazy('Sync, check or clone the shared knowledge base', () => import('./hub/command.ts')),
   board: lazy('Check, render or publish the in-flight board', () => import('./commands/board.ts')),
   'secret-scan': lazy(
