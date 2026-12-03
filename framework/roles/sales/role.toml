@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.sales].
+title = "Sales"
+summary = "Plans, pricing, subscriptions and revenue reporting (prepares changes for approval)."
+tier = "light"
+suggested = false
+rules = ["docs"]
+mcp = []
+fallback = "strategist"

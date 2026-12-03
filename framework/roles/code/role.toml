@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.code].
+title = "Code Team"
+summary = "Writes product code, test-first, with docs."
+tier = "build"
+suggested = true
+rules = ["app-code", "tests", "docs", "utility-code"]
+mcp = []
+fallback = "strategist"

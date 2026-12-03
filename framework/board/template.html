@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>In-flight board</title>
+<style>
+/* The in-flight board: rendered by `ats board render`. Look and feel follows the Unicorn Tears
+   design system (neon over indigo-black, chunky radii, glow for emphasis). Every color, size,
+   radius, space and timing is a token in the block below; nothing else in this file hard-codes one.
+   No web fonts are loaded: the page is internal and makes no third-party requests, so the stacks
+   fall back to system faces when the design system's fonts are not installed. */
+:root {
+  color-scheme: dark light;
+  --font-display: 'Anton', 'Arial Narrow', sans-serif;
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem;
+  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-4xl: 3rem;
+  --weight-regular: 400; --weight-semibold: 600; --weight-bold: 700;
+  --leading-tight: 1.1; --leading-snug: 1.3; --leading-normal: 1.55;
+  --tracking-tight: -0.01em; --tracking-wider: 0.12em;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+  --space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem;
+  --container-wide: 1440px; --gutter: 1.5rem;
+  --lane-min: 13rem; --person-min: 14rem; --dot-size: 1.25rem; --list-width: 34%;
+  --measure: 62ch; --env-min: 8rem;
+  --radius-sm: 8px; --radius-md: 14px; --radius-pill: 999px;
+  --border-width: 1px; --border-width-bold: 2px; --border-width-heavy: 4px;
+  --dur-base: 220ms; --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Dark (the brand's home): deep indigo-black, never pure black. */
+  --bg-page: #07060d; --bg-band: #0c0a16; --bg-surface: #120c1f; --bg-surface-raised: #1b1230;
+  --text-strong: #ffffff; --text-body: #ffeffb; --text-muted: #c9bdda; --text-dim: #9a8cb0;
+  --border-subtle: rgba(255, 255, 255, 0.08); --border-default: #342357;
+  --accent-primary: #ff2bd6; --accent-secondary: #19e3ff; --accent-tertiary: #9d4eff;
+  --success: #4dff5a; --danger: #ff4d6d; --focus-ring: #19e3ff;
+  --gradient-tears: linear-gradient(120deg, #ff2bd6 0%, #9d4eff 50%, #19e3ff 100%);
+  --glow-primary: 0 0 24px rgba(255, 43, 214, 0.55), 0 0 4px rgba(255, 43, 214, 0.9);
+  --glow-danger: 0 0 12px rgba(255, 77, 109, 0.5);
+  --shadow-sm: 0 2px 8px rgba(5, 2, 15, 0.5);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    /* Light: the same hues, deepened until body text and accents pass WCAG AA on white. */
+    --bg-page: #faf7fd; --bg-band: #f3eefa; --bg-surface: #ffffff; --bg-surface-raised: #f3eefa;
+    --text-strong: #07060d; --text-body: #1b1230; --text-muted: #4a3d66; --text-dim: #5e5078;
+    --border-subtle: rgba(18, 12, 31, 0.1); --border-default: #c9bdda;
+    --accent-primary: #b3008f; --accent-secondary: #006b82; --accent-tertiary: #7a27e6;
+    --success: #1a7f2e; --danger: #c4153a; --focus-ring: #006b82;
+    --gradient-tears: linear-gradient(120deg, #b3008f 0%, #7a27e6 50%, #006b82 100%);
+    --glow-primary: 0 0 0 transparent; --glow-danger: 0 0 0 transparent;
+    --shadow-sm: 0 2px 8px rgba(18, 12, 31, 0.12);
+  }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg-page); color: var(--text-body); font: var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-sans); }
+.band { padding: var(--space-6) var(--gutter); }
+.band.alt { background: var(--bg-band); }
+.wrap { max-width: var(--container-wide); margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: var(--weight-regular); color: var(--text-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); margin: 0; }
+h1 { font-size: var(--text-4xl); text-wrap: balance; }
+h2 { font-size: var(--text-2xl); margin-bottom: var(--space-4); }
+h3 { font-size: var(--text-xl); }
+.kicker { font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--accent-secondary); }
+.top { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--person-min), 1fr)); gap: var(--space-5); align-items: end; border-top: var(--border-width-heavy) solid transparent; border-image: var(--gradient-tears) 1; padding-top: var(--space-5); }
+.lede { color: var(--text-muted); margin: var(--space-2) 0 0; max-width: var(--measure); }
+.envs { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--env-min), 1fr)); gap: var(--space-3); }
+.env { background: var(--bg-surface); border: var(--border-width) solid var(--border-default); border-radius: var(--radius-md); padding: var(--space-3); }
+.env b { display: block; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.env span, .env i { display: block; font-style: normal; font-size: var(--text-xs); color: var(--text-dim); }
+.line { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--lane-min), 1fr)); gap: var(--space-4); }
+.stn { border-top: var(--border-width-heavy) solid var(--border-default); padding-top: var(--space-3); }
+.stn .dot { width: var(--dot-size); height: var(--dot-size); border-radius: var(--radius-pill); border: var(--border-width-heavy) solid var(--accent-tertiary); background: var(--bg-page); margin-top: calc(var(--space-3) * -1 - var(--dot-size) / 2); margin-bottom: var(--space-2); }
+.stn.first .dot { border-style: dashed; }
+.stn.done { border-top-color: var(--accent-primary); }
+.stn.done .dot { background: var(--accent-primary); border-color: var(--accent-primary); box-shadow: var(--glow-primary); }
+.stn h3 { font-size: var(--text-lg); }
+.stn small { display: block; color: var(--text-dim); font-size: var(--text-xs); margin-bottom: var(--space-3); min-height: calc(var(--text-xs) * var(--leading-normal) * 2); }
+.card { background: var(--bg-surface); border: var(--border-width) solid var(--border-subtle); border-left: var(--border-width-heavy) solid var(--accent-tertiary); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); padding: var(--space-3); margin: 0 0 var(--space-3); font-size: var(--text-sm); line-height: var(--leading-snug); transition: border-color var(--dur-base) var(--ease-out); }
+.card strong { display: block; color: var(--text-strong); font-size: var(--text-base); }
+.card .detail, .card .meta { display: block; color: var(--text-muted); font-size: var(--text-xs); margin-top: var(--space-1); }
+.card.wait { border-left-color: var(--danger); }
+.card .w { display: block; color: var(--danger); font-weight: var(--weight-semibold); font-size: var(--text-xs); margin-top: var(--space-1); }
+.old { color: var(--danger) !important; font-weight: var(--weight-semibold); }
+.empty { color: var(--text-dim); font-size: var(--text-sm); }
+.key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-xs); color: var(--text-dim); margin-top: var(--space-4); }
+.key span::before { content: ''; display: inline-block; width: var(--space-4); height: var(--space-2); margin-right: var(--space-2); border-radius: var(--radius-pill); background: var(--accent-tertiary); }
+.key .k-wait::before { background: var(--danger); }
+.key .k-done::before { background: var(--accent-primary); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--lane-min) * 2), 1fr)); gap: var(--space-7); }
+.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--person-min), 1fr)); gap: var(--space-4); }
+.p { background: var(--bg-surface); border: var(--border-width) solid var(--border-subtle); border-top: var(--border-width-heavy) solid var(--accent-secondary); border-radius: var(--radius-md); padding: var(--space-4); }
+.fresh { font-size: var(--text-xs); color: var(--text-dim); margin: var(--space-1) 0 var(--space-2); }
+.fresh::before { content: ''; display: inline-block; width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--success); margin-right: var(--space-2); }
+.p.stale { border-top-color: var(--danger); }
+.p.stale .fresh { color: var(--danger); }
+.p.stale .fresh::before { background: var(--danger); box-shadow: var(--glow-danger); }
+.p ul { margin: 0; padding-left: var(--space-4); font-size: var(--text-sm); }
+.p li { margin: 0 0 var(--space-1); }
+.scroll { overflow-x: auto; }
+.waits { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.waits th { text-align: left; font-size: var(--text-xs); color: var(--text-dim); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-wider); text-transform: uppercase; border-bottom: var(--border-width-bold) solid var(--border-default); padding: var(--space-2) var(--space-2) var(--space-2) 0; }
+.waits td { border-bottom: var(--border-width) solid var(--border-subtle); padding: var(--space-2) var(--space-2) var(--space-2) 0; vertical-align: top; }
+.waits td:first-child { font-weight: var(--weight-bold); color: var(--danger); width: var(--list-width); }
+.ship, .parked { list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
+.ship li, .parked li { border-top: var(--border-width) solid var(--border-subtle); padding: var(--space-2) 0; }
+.ship time, .parked time { float: right; margin-left: var(--space-2); font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-dim); white-space: nowrap; }
+.ship li span { display: block; color: var(--text-dim); font-size: var(--text-xs); }
+.note { font-size: var(--text-xs); color: var(--text-dim); border-top: var(--border-width) solid var(--border-subtle); padding-top: var(--space-3); margin-top: var(--space-5); }
+[hidden] { display: none !important; }
+:focus-visible { outline: var(--border-width-bold) solid var(--focus-ring); outline-offset: var(--border-width-bold); }
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <div><div class="kicker">In flight</div><h1 id="title">In-flight board</h1><p class="lede" id="lede">Loading the board…</p></div>
+  <div class="envs" id="envs" hidden aria-label="What runs where"></div>
+</div></header>
+<main>
+<section class="band" aria-labelledby="line-h"><div class="wrap">
+  <h2 id="line-h">Where the work stands</h2>
+  <div class="line" id="line"></div>
+  <div class="key"><span>where it stands</span><span class="k-done">shipped</span><span class="k-wait">waiting on someone, or not updated in time</span></div>
+</div></section>
+<section class="band alt" aria-labelledby="people-h"><div class="wrap"><h2 id="people-h">Who is doing what</h2><div class="people" id="people"></div></div></section>
+<section class="band"><div class="wrap grid2">
+  <div><h2>Who is waiting on whom</h2><div class="scroll"><table class="waits"><thead><tr><th scope="col">Waiting on</th><th scope="col">For</th></tr></thead><tbody id="waits"></tbody></table></div></div>
+  <div><h2 id="ship-h">Shipped</h2><ul class="ship" id="ship"></ul></div>
+</div></section>
+<section class="band alt" id="parked-band"><div class="wrap">
+  <h2 id="parked-h">Parked</h2><ul class="parked" id="parked"></ul>
+  <p class="note" id="note"></p>
+</div></section>
+</main>
+<script id="board-data" type="application/json">/*BOARD_DATA*/{}</script>
+<script>
+{
+// Builds the page from the embedded data. Data only ever reaches the page as text nodes.
+const D = JSON.parse(document.getElementById('board-data').textContent || '{}');
+const C = D.config || {}, site = D.site || {}, items = D.items || [], people = D.people || [], envs = D.envs || {};
+const DAY = 864e5, now = new Date(D.generated || Date.now()), tz = site.time_zone || 'UTC';
+const $ = (id) => document.getElementById(id);
+const h = (tag, cls, ...kids) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  for (const kid of kids) if (kid !== null && kid !== undefined && kid !== '') el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+};
+const age = (t) => (t ? (now - new Date(t)) / DAY : Infinity);
+const day = (t) => (t ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: tz }).format(new Date(t)) : '');
+const clock = (t) => new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz, timeZoneName: 'short' }).format(new Date(t));
+const ago = (t) => { const a = Math.floor(age(t)); return a === Infinity ? 'never' : a < 1 ? `today, ${day(t)}` : `${a} ${a === 1 ? 'day' : 'days'} ago (${day(t)})`; };
+const byDesc = (key) => (a, b) => String(b[key]).localeCompare(String(a[key]));
+const lanes = (C.stages || []).filter((s) => s.key !== C.parked);
+const isStale = (x) => x.stage !== C.done && x.stage !== C.parked && age(x.updated) > C.staleDays;
+const bugs = (x) => (Array.isArray(x.bugs) ? x.bugs.join(', ') : '');
+
+document.title = site.title || 'In-flight board';
+$('title').textContent = site.title || 'In-flight board';
+$('lede').textContent = `Built ${day(D.generated)} ${clock(D.generated)} from the team's board files. Every team updates its own items as work moves.`;
+
+const envNames = Object.keys(envs);
+$('envs').hidden = envNames.length === 0;
+$('envs').replaceChildren(...envNames.map((k) => { const e = envs[k] || {}; return h('div', 'env', h('span', '', k), h('b', '', e.commit || 'unknown'), h('i', '', e.since ? `since ${day(e.since)}` : e.note || '')); }));
+
+const card = (x) => {
+  const old = isStale(x);
+  const meta = [x.who, bugs(x), x.commit].filter(Boolean).join(' · ');
+  const when = old ? `updated ${ago(x.updated)}` : `updated ${day(x.updated)}`;
+  return h('div', `card${x.waiting_on ? ' wait' : ''}`, h('strong', '', x.title), x.detail ? h('span', 'detail', x.detail) : null,
+    x.waiting_on ? h('span', 'w', `Waits on ${x.waiting_on}`) : null, h('span', `meta${old ? ' old' : ''}`, meta ? `${meta} · ${when}` : when));
+};
+$('line').replaceChildren(...lanes.map((s, i) => {
+  let xs = items.filter((x) => x.stage === s.key);
+  if (s.key === C.done) xs = xs.filter((x) => age(x.shipped) <= C.shippedDays).sort(byDesc('shipped'));
+  const cls = `stn${i === 0 ? ' first' : ''}${s.key === C.done ? ' done' : ''}`;
+  return h('div', cls, h('div', 'dot'), h('h3', '', s.label), h('small', '', s.hint), ...(xs.length ? xs.map(card) : [h('p', 'empty', 'Nothing here.')]));
+}));
+
+$('people').replaceChildren(...people.map((p) => {
+  const stale = age(p.updated) > C.staleDays;
+  const fresh = p.updated ? (stale ? `Updated ${ago(p.updated)}` : `Updated ${day(p.updated)} ${clock(p.updated)}`) : 'Not yet written';
+  return h('div', `p${stale ? ' stale' : ''}`, h('h3', '', p.name), h('div', 'fresh', fresh + (p.updated_by ? ` · ${p.updated_by}` : '')), h('ul', '', ...(p.now || []).map((l) => h('li', '', l))));
+}));
+
+const W = new Map();
+const add = (who, what) => { if (!W.has(who)) W.set(who, []); W.get(who).push(what); };
+for (const x of items.filter((x) => x.waiting_on && x.stage !== C.parked)) {
+  const m = String(x.waiting_on).match(/^([^(]+?)\s*(?:\((.*)\))?$/) || [0, x.waiting_on, ''];
+  add(String(m[1]).trim(), x.title + (m[2] ? ` (${m[2]})` : ''));
+}
+for (const p of people) for (const l of p.waiting_on_them || []) add(p.name, l);
+const rows = [...W.keys()].sort().map((k) => { const tr = h('tr', ''); tr.append(h('td', '', k), h('td', '', W.get(k).join('; '))); return tr; });
+if (!rows.length) { const td = h('td', 'empty', 'Nobody is waiting.'); td.colSpan = 2; rows.push(h('tr', '', td)); }
+$('waits').replaceChildren(...rows);
+
+const doneLabel = (lanes.find((s) => s.key === C.done) || {}).label || C.done;
+$('ship-h').textContent = `Shipped to ${doneLabel}`;
+const shipped = items.filter((x) => x.stage === C.done).sort(byDesc('shipped')).slice(0, C.shippedListLength);
+$('ship').replaceChildren(...(shipped.length ? shipped.map((x) => h('li', '', h('time', '', day(x.shipped)), x.title, h('span', '', [x.commit, bugs(x)].filter(Boolean).join(' · ')))) : [h('li', 'empty', 'Nothing shipped yet.')]));
+
+const parkedStage = (C.stages || []).find((s) => s.key === C.parked);
+$('parked-h').textContent = parkedStage ? `${parkedStage.label} or not re-checked` : 'Notes';
+$('parked').hidden = !parkedStage;
+const parked = items.filter((x) => x.stage === C.parked).sort(byDesc('updated'));
+$('parked').replaceChildren(...(parked.length ? parked.map((x) => h('li', '', h('time', '', day(x.updated)), h('b', '', x.title), x.detail ? `: ${x.detail}` : '')) : [h('li', 'empty', 'Nothing parked.')]));
+$('note').textContent = `${site.notes ? `${site.notes} ` : ''}How to update this board: the board README in the team's hub.`;
+}
+</script>
+</body>
+</html>

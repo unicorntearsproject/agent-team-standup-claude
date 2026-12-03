@@ -1,0 +1,361 @@
+# The guard policy: the only home of the guard's rules (see docs/guard.md).
+#
+# `ats prepare` compiles this file, plus a team's [guard] section in team.toml, into one
+# JSON policy per team. The guard hook (`ats guard`) checks every shell command against it,
+# and the generated `.claude/settings.json` `ask` and `deny` lists come from the same rules,
+# so the two can never drift.
+#
+# Each rule:
+#   id        unique name, used in messages and tests
+#   pack      the pack it belongs to (see [packs.*]); `core` is always on
+#   kind      `block` (never runs, in any permission mode) or `ask` (stops for a person's OK)
+#   pattern   JavaScript regular expression, matched case-insensitively anywhere in the
+#             command text. For `ask` rules, a match makes the hook ask.
+#   prompt    optional, `ask` rules only: the regular expression that decides when the
+#             command needs a plain-English description and must run alone. Defaults to
+#             `pattern`. It can be wider than `pattern` when the settings `ask` list also
+#             catches commands the hook lets through (for example `git clean -n`).
+#   prompted  optional, `ask` rules only, default true. When false, no description or
+#             run-alone check is made.
+#   settings  Claude Code permission patterns added to the generated settings `ask` list.
+#             A prompted `ask` rule needs at least one, so auto mode still prompts.
+#   reason    plain English, shown in the block or ask message
+#
+# Patterns are TOML literal strings ('''...'''), so backslashes are written once.
+
+format = 1
+
+# Packs a team gets when its [guard] section doesn't list any.
+default_packs = ['core', 'git', 'sql', 'terraform', 'aws', 'kubernetes']
+
+# A prompted command's description must name one of these places (whole words, any case).
+where = [
+  'production',
+  'live site',
+  'staging',
+  'dev',
+  'local',
+  'this machine',
+  'every environment',
+  'all environments',
+  'github',
+  'the cloud account',
+]
+
+# ... and say whether it can be undone: this regular expression must match the description.
+undo = '''(can|can't|cannot|can not|can’t)( easily| only| not)? be (undone|rolled back|reversed|restored|put back)|no undo|nothing to undo|changes nothing'''
+
+# Files no role may read. Goes into the generated settings `deny` list.
+deny = ['Read(**/.env)', 'Read(**/*.pem)', 'Read(**/id_rsa*)', 'Read(**/credentials)']
+
+[packs.core]
+description = 'Always on. Wiping / or home, disk tools, force-pushing a main branch, piping a download into a shell, and folder deletes outside a temp folder.'
+
+[packs.git]
+description = 'Force-push, reset --hard, clean, rebase, history rewrites and branch deletes.'
+
+[packs.sql]
+description = 'SQL that drops, truncates, deletes or updates data, and every psql session.'
+
+[packs.rails]
+description = 'Rails and rake database resets, and scripts run with APPLY=1.'
+
+[packs.terraform]
+description = 'Terraform, OpenTofu and Terragrunt apply, destroy, import and state changes.'
+
+[packs.aws]
+description = 'AWS CLI calls that change something, and S3 deletes and moves.'
+
+[packs.kubernetes]
+description = 'kubectl delete, apply and scale; helm uninstall, delete and upgrade.'
+
+[packs.stripe]
+description = 'Stripe CLI and API calls that create, change, refund or cancel (money).'
+
+[packs.email]
+description = 'Sending email (sendmail, mail -s, the Mandrill send API).'
+
+# ---------------------------------------------------------------- core (block)
+
+[[rules]]
+id = 'root-home-wipe'
+pack = 'core'
+kind = 'block'
+pattern = '''rm\s+(-[a-z]*[rf][a-z]*\s+)+(/|~|\$home)(\s|$|/\*)'''
+settings = []
+reason = 'deleting / or the home folder'
+
+[[rules]]
+id = 'disk-tools'
+pack = 'core'
+kind = 'block'
+pattern = '''(^|[^a-z])(mkfs|fdisk|dd\s+if=)'''
+settings = []
+reason = 'disk tools'
+
+[[rules]]
+id = 'force-push-main'
+pack = 'core'
+kind = 'block'
+pattern = '''git\s.*push.*(--force|-f\s|--force-with-lease).*(main|master|production|deploy)'''
+settings = []
+reason = 'force-pushing a main branch'
+
+[[rules]]
+id = 'pipe-to-shell'
+pack = 'core'
+kind = 'block'
+pattern = '''(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|z)?sh'''
+settings = []
+reason = 'piping a download into a shell'
+
+# Library and xargs folder deletes. Plain `rm -r`, `find -delete`, `Remove-Item -Recurse`
+# and `rmdir /s` are checked per segment by the guard itself, with the temp-folder exception.
+[[rules]]
+id = 'folder-delete-tools'
+pack = 'core'
+kind = 'block'
+pattern = '''rmtree|directory\]::delete|rimraf|rmsync\(|rmdirsync\(|\.rm\(.*recursive|xargs\s+(-[a-z0-9]+\s+)*rm'''
+settings = []
+reason = 'deleting folders (only your own temp files under a temp folder may be removed this way)'
+
+# ---------------------------------------------------------------- git (ask)
+
+[[rules]]
+id = 'git-force-push'
+pack = 'git'
+kind = 'ask'
+pattern = '''git\s.*push.*(--force|-f(\s|$))'''
+prompt = '''git\s+push[^|;&]*(--force|-f(\s|$))'''
+settings = [
+  'Bash(git push --force*)',
+  'Bash(git push -f *)',
+  'Bash(git push * --force*)',
+  'Bash(git push * -f *)',
+  'Bash(git push * -f)',
+]
+reason = 'force-pushing a git branch, which rewrites its history'
+
+[[rules]]
+id = 'git-push-delete'
+pack = 'git'
+kind = 'ask'
+pattern = '''git\s.*push(.*--delete|\s+\S+\s+:)'''
+prompt = '''git\s+push[^|;&]*(--delete|\s:)'''
+settings = ['Bash(git push --delete *)', 'Bash(git push * --delete *)', 'Bash(git push * :*)']
+reason = 'deleting a remote git branch or tag'
+
+[[rules]]
+id = 'git-reset-hard'
+pack = 'git'
+kind = 'ask'
+pattern = '''git\s.*reset\s+--hard'''
+prompt = '''git\s+reset\s+--hard'''
+settings = ['Bash(git reset --hard*)']
+reason = 'throwing away git commits and uncommitted work (reset --hard)'
+
+[[rules]]
+id = 'git-clean'
+pack = 'git'
+kind = 'ask'
+pattern = '''git\s.*clean\s+-[a-z]*f'''
+prompt = '''git\s+clean'''
+settings = ['Bash(git clean *)']
+reason = 'deleting untracked files (git clean)'
+
+[[rules]]
+id = 'git-rebase'
+pack = 'git'
+kind = 'ask'
+pattern = '''git\s.*rebase'''
+prompt = '''git\s+rebase'''
+settings = ['Bash(git rebase *)']
+reason = 'rewriting git history (rebase)'
+
+[[rules]]
+id = 'git-filter'
+pack = 'git'
+kind = 'ask'
+pattern = '''git\s.*(filter-branch|filter-repo)'''
+prompt = '''git\s+(filter-branch|filter-repo)'''
+settings = ['Bash(git filter-branch *)', 'Bash(git filter-repo *)']
+reason = 'rewriting git history (filter-branch or filter-repo)'
+
+[[rules]]
+id = 'git-branch-delete'
+pack = 'git'
+kind = 'ask'
+pattern = '''git\s.*branch\s+(-d|--delete)'''
+prompt = '''git\s+branch\s+(-d|--delete)'''
+settings = ['Bash(git branch -d *)', 'Bash(git branch -D *)', 'Bash(git branch --delete *)']
+reason = 'deleting a git branch'
+
+# ---------------------------------------------------------------- sql (ask)
+
+# Asks for destructive SQL wherever it appears; every psql session needs a description.
+[[rules]]
+id = 'sql-destructive'
+pack = 'sql'
+kind = 'ask'
+pattern = '''(drop|truncate)\s+(table|database|schema)|delete\s+from|update\s+[a-z_."]+\s+set'''
+prompt = '''(^|[^a-z])psql(\s|$)'''
+settings = ['Bash(psql *)']
+reason = 'SQL that removes or rewrites data'
+
+# ---------------------------------------------------------------- rails (ask)
+
+[[rules]]
+id = 'rails-db-reset'
+pack = 'rails'
+kind = 'ask'
+pattern = '''(rake|rails)\s+db:(drop|reset|rollback|schema:load|purge)'''
+prompt = '''db:(drop|reset|rollback|schema:load|purge)'''
+settings = [
+  'Bash(*db:drop*)',
+  'Bash(*db:reset*)',
+  'Bash(*db:rollback*)',
+  'Bash(*db:schema:load*)',
+  'Bash(*db:purge*)',
+]
+reason = 'a database reset'
+
+[[rules]]
+id = 'apply-mode'
+pack = 'rails'
+kind = 'ask'
+pattern = '''apply=1'''
+settings = ['Bash(*APPLY=1*)']
+reason = 'a script run in apply mode (APPLY=1)'
+
+# ---------------------------------------------------------------- terraform (ask)
+
+[[rules]]
+id = 'terraform-change'
+pack = 'terraform'
+kind = 'ask'
+pattern = '''(terraform|tofu)\s+(apply|destroy|import|state\s+(rm|mv|push))'''
+prompt = '''(terraform|tofu)\s+(apply|destroy|import|state)'''
+settings = [
+  'Bash(terraform apply*)',
+  'Bash(terraform destroy*)',
+  'Bash(terraform import *)',
+  'Bash(terraform state *)',
+  'Bash(tofu apply*)',
+  'Bash(tofu destroy*)',
+  'Bash(tofu import *)',
+  'Bash(tofu state *)',
+]
+reason = 'a Terraform change'
+
+[[rules]]
+id = 'terragrunt-change'
+pack = 'terraform'
+kind = 'ask'
+pattern = '''terragrunt\s+([^|;&]*\s)?(apply|destroy|import|state\s+(rm|mv|push))(\s|$)'''
+prompt = '''terragrunt\s+([^|;&]*\s)?(apply|destroy|import|state)(\s|$)'''
+settings = [
+  'Bash(terragrunt apply*)',
+  'Bash(terragrunt destroy*)',
+  'Bash(terragrunt import *)',
+  'Bash(terragrunt state *)',
+  'Bash(terragrunt * apply*)',
+  'Bash(terragrunt * destroy*)',
+  'Bash(terragrunt * import *)',
+  'Bash(terragrunt * state *)',
+]
+reason = 'a Terragrunt change'
+
+# ---------------------------------------------------------------- aws (ask)
+
+[[rules]]
+id = 'aws-change'
+pack = 'aws'
+kind = 'ask'
+pattern = '''aws\s.*\s(delete|terminate|remove|deregister|revoke|release|disable|stop|update|put|modify|create|attach|detach|associate|disassociate|reset|restore|reboot|run-task|start-pipeline)'''
+prompt = '''aws\s.*\s(delete|terminate|remove|deregister|revoke|release|disable|stop|update|put|modify|create|attach|detach|associate|disassociate|reset|restore|reboot|start-pipeline)-|aws\s.*\srun-task'''
+settings = [
+  'Bash(aws * delete-*)',
+  'Bash(aws * terminate-*)',
+  'Bash(aws * remove-*)',
+  'Bash(aws * deregister-*)',
+  'Bash(aws * revoke-*)',
+  'Bash(aws * release-*)',
+  'Bash(aws * disable-*)',
+  'Bash(aws * stop-*)',
+  'Bash(aws * update-*)',
+  'Bash(aws * put-*)',
+  'Bash(aws * modify-*)',
+  'Bash(aws * create-*)',
+  'Bash(aws * attach-*)',
+  'Bash(aws * detach-*)',
+  'Bash(aws * associate-*)',
+  'Bash(aws * disassociate-*)',
+  'Bash(aws * reset-*)',
+  'Bash(aws * restore-*)',
+  'Bash(aws * reboot-*)',
+  'Bash(aws * run-task*)',
+  'Bash(aws * start-pipeline-*)',
+]
+reason = 'an AWS call that changes something'
+
+[[rules]]
+id = 'aws-s3-delete'
+pack = 'aws'
+kind = 'ask'
+pattern = '''aws\s+s3\s+(rm|mv|rb)|aws\s+s3\s+sync.*--delete'''
+prompt = '''aws\s+s3\s+(rm|mv|rb)\s|aws\s+s3\s+sync.*--delete'''
+settings = [
+  'Bash(aws s3 rm *)',
+  'Bash(aws s3 mv *)',
+  'Bash(aws s3 rb *)',
+  'Bash(aws s3 sync * --delete*)',
+]
+reason = 'an S3 delete or move'
+
+# ---------------------------------------------------------------- kubernetes (ask)
+
+[[rules]]
+id = 'cluster-change'
+pack = 'kubernetes'
+kind = 'ask'
+pattern = '''(kubectl|helm)\s.*(delete|apply|uninstall|scale|upgrade)'''
+prompt = '''kubectl\s+(delete|apply|scale)|helm\s+(uninstall|delete|upgrade)'''
+settings = [
+  'Bash(kubectl delete *)',
+  'Bash(kubectl apply *)',
+  'Bash(kubectl scale *)',
+  'Bash(helm uninstall *)',
+  'Bash(helm delete *)',
+  'Bash(helm upgrade *)',
+]
+reason = 'a cluster change'
+
+# ---------------------------------------------------------------- stripe (ask)
+
+[[rules]]
+id = 'stripe-change'
+pack = 'stripe'
+kind = 'ask'
+pattern = '''stripe\s.*(create|update|delete|refund|cancel)|api\.stripe\.com.*-x\s*(post|delete)|-x\s*(post|delete).*api\.stripe\.com'''
+prompt = '''stripe\s.*(create|update|delete|cancel)|stripe\s+(post|delete)|curl.*api\.stripe\.com'''
+settings = [
+  'Bash(stripe * create*)',
+  'Bash(stripe * update*)',
+  'Bash(stripe * delete*)',
+  'Bash(stripe * cancel*)',
+  'Bash(stripe post *)',
+  'Bash(stripe delete *)',
+  'Bash(curl *api.stripe.com*)',
+]
+reason = 'a Stripe change (money)'
+
+# ---------------------------------------------------------------- email (ask)
+
+[[rules]]
+id = 'send-email'
+pack = 'email'
+kind = 'ask'
+pattern = '''mandrillapp\.com/api.*messages/send|sendmail|mail\s+-s'''
+prompt = '''sendmail|mail\s+-s|curl.*mandrillapp\.com'''
+settings = ['Bash(*sendmail*)', 'Bash(mail -s *)', 'Bash(curl *mandrillapp.com*)']
+reason = 'sending email'

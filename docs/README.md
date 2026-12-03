@@ -8,6 +8,8 @@ Every page, with one line on what it covers.
 
 ## Using it
 
+- [Safety guard](guard.md): what the guard blocks and asks about, its rule packs, and how a team adds rules.
+- [In-flight board](board.md): the board's data, the wiki and AWS hosting options, and publishing.
 - [Roadmap](planning/roadmap.md): the build phases and where each one stands.
 
 ## Decisions
@@ -17,3 +19,4 @@ Every page, with one line on what it covers.
 - [ADR 0002](adr/0002-typescript-cli.md): one cross-platform CLI in TypeScript on Node, managed with yarn.
 - [ADR 0003](adr/0003-one-source-of-truth.md): one source of truth; role folders are generated.
 - [ADR 0004](adr/0004-front-ends-and-session-names.md): three front-ends, with session names set by hooks.
+- [ADR 0005](adr/0005-in-flight-board-hosting.md): how the in-flight board is hosted on AWS, and why.

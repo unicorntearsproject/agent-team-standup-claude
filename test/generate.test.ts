@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { test } from 'node:test';
+import { catalog } from '../src/catalog.ts';
+import { loadTeam } from '../src/config/load.ts';
+import { planFiles } from '../src/generate/plan.ts';
+import { writePlan } from '../src/generate/prepare.ts';
+import { exampleTeam, teamWith } from './helpers.ts';
+
+/** A team with every catalog role, the hub and the AWS board on: the widest render. */
+function everythingTeam(): string {
+  const all = [...catalog().keys()].map((id) => `"${id}"`).join(', ');
+  return teamWith(`
+[team]
+name = "Wide"
+prefix = "W"
+[[projects]]
+name = "app"
+path = "../app"
+[roles]
+enabled = [${all}]
+[hub]
+enabled = true
+[board]
+enabled = true
+hosting = "aws"
+[board.aws]
+profile = "p"
+region = "us-east-1"
+bucket = "b"
+[people.sam]
+roles = ["qa"]
+[conventions]
+commit_prefix = "[sam]"
+`);
+}
+
+const LINK = /\]\(([^)#\s]+)(#[^)]*)?\)/g;
+
+test('every role renders with no leftover template tags and no dead links', () => {
+  for (const root of [everythingTeam(), teamWith('[team]\nname = "Min"\nprefix = "M"\n')]) {
+    const { files } = planFiles(loadTeam(root));
+    const paths = new Set(files.map((file) => file.path));
+    for (const file of files.filter((f) => f.path.endsWith('.md'))) {
+      assert.doesNotMatch(file.content, /\{\{|\}\}/, `${file.path} has a template tag left`);
+      for (const match of file.content.matchAll(LINK)) {
+        const target = match[1] ?? '';
+        if (/^[a-z]+:/.test(target)) continue;
+        const resolved = posix.normalize(posix.join(posix.dirname(file.path), target));
+        assert.ok(paths.has(resolved), `${file.path} links to missing ${target}`);
+      }
+    }
+  }
+});
+
+test('the settings ask list comes from the compiled guard policy', () => {
+  const root = exampleTeam();
+  const { files } = planFiles(loadTeam(root));
+  const settings = JSON.parse(
+    files.find((f) => f.path === 'roles/code/.claude/settings.json')?.content ?? '{}',
+  );
+  const policy = JSON.parse(files.find((f) => f.path === '.ats/guard.json')?.content ?? '{}');
+  assert.ok(
+    settings.permissions.ask.includes('Bash(./deploy.sh*)'),
+    'team rule settings are in the ask list',
+  );
+  assert.ok(
+    !settings.permissions.ask.some((p: string) => p.startsWith('Bash(kubectl')),
+    'kubernetes pack is off',
+  );
+  assert.deepEqual(policy.packs, ['core', 'git', 'sql', 'terraform', 'aws']);
+  assert.equal(settings.model, 'fable');
+  assert.equal(settings.effortLevel, 'medium');
+  assert.match(
+    settings.hooks.PreToolUse[0].hooks[0].command,
+    /guard --policy ".*guard\.json" --team "/,
+  );
+});
+
+test('the tab layout settings carry the /role hooks and no model', () => {
+  const { files } = planFiles(loadTeam(exampleTeam()));
+  const root = JSON.parse(
+    files.find((f) => f.path === 'roles/.claude/settings.json')?.content ?? '{}',
+  );
+  assert.equal(root.model, undefined);
+  assert.match(root.hooks.UserPromptSubmit[0].hooks[0].command, / hook prompt /);
+  assert.match(root.hooks.SessionStart[0].hooks[0].command, / hook session-start --tabs /);
+});
+
+test('a role is told about the projects and imports exactly its rules', () => {
+  const { files } = planFiles(loadTeam(exampleTeam()));
+  const qa = files.find((f) => f.path === 'roles/qa/CLAUDE.md')?.content ?? '';
+  assert.match(qa, /\*\*acme-web:\*\*/);
+  assert.match(qa, /## Acme additions/);
+  assert.match(qa, /@\.rules\/safety\.md\n@\.rules\/tests\.md\n/);
+  assert.ok(files.some((f) => f.path === 'roles/qa/.rules/tests.md'));
+  assert.doesNotMatch(qa, /@\.rules\/infra\.md/);
+});
+
+test('a skipped role falls back in references', () => {
+  const root = teamWith('[team]\nname = "T"\nprefix = "T"\n[roles]\nenabled = ["code", "qa"]\n');
+  const { files } = planFiles(loadTeam(root));
+  const qa = files.find((f) => f.path === 'roles/qa/CLAUDE.md')?.content ?? '';
+  assert.doesNotMatch(qa, /Debugger/);
+  assert.match(qa, /Report them to `T Code Team`/);
+});
+
+test('writePlan rewrites only what changed and records hashes', () => {
+  const root = exampleTeam();
+  const config = loadTeam(root);
+  const first = writePlan(root, planFiles(config).files);
+  assert.equal(first.unchanged.length, 0);
+  const second = writePlan(root, planFiles(config).files);
+  assert.equal(second.written.length, 0);
+  const manifest = JSON.parse(readFileSync(join(root, '.ats', 'manifest.json'), 'utf8'));
+  assert.ok(manifest.files['roles/qa/CLAUDE.md']);
+  assert.ok(dirname(root));
+});

@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.design-ux].
+title = "Design UX"
+summary = "The front end: look, layout, front-end code, accessibility, wording."
+tier = "build"
+suggested = false
+rules = ["app-code", "tests", "docs"]
+mcp = ["playwright"]
+fallback = "code"

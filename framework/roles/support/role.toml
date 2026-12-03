@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.support].
+title = "Support"
+summary = "Customer questions: triage, draft replies, bug reports."
+tier = "light"
+suggested = false
+rules = ["docs"]
+mcp = []
+fallback = "strategist"

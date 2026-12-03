@@ -1,0 +1,11 @@
+{
+  "title": "New sign-up flow",
+  "detail": "Form and email check done; waiting for the copy review before release",
+  "stage": "staging",
+  "who": "Sam",
+  "waiting_on": "Riley (copy review)",
+  "bugs": ["signup-email-typo"],
+  "page": "in-flight/new-sign-up-flow",
+  "updated": "2026-12-01T18:31:00Z",
+  "updated_by": "Builder (Sam's laptop)"
+}

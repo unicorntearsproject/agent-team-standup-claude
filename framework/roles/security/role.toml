@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.security].
+title = "Security Response"
+summary = "Security incidents and security audits."
+tier = "deep"
+suggested = false
+rules = ["infra", "app-code"]
+mcp = []
+fallback = "auditor"

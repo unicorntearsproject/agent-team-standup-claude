@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.strategist].
+title = "Strategist"
+summary = "Orchestrator and longest-running session: plans, briefs, follow-up, status. Owns the team's setup."
+tier = "lead"
+suggested = true
+rules = ["infra", "docs"]
+mcp = []
+required = true

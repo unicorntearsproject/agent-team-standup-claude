@@ -1,0 +1,42 @@
+// CloudFront Function (cloudfront-js-2.0), viewer request. Rendered by Terraform.
+var ALLOWED = ${allowed_cidrs};
+var ENFORCE = ${enforce};
+var PREFIX = '/${prefix}';
+
+function toInt(ip) {
+  var parts = ip.split('.');
+  if (parts.length !== 4) return -1;
+  var n = 0;
+  for (var i = 0; i < 4; i++) {
+    var p = parseInt(parts[i], 10);
+    if (isNaN(p) || p < 0 || p > 255) return -1;
+    n = n * 256 + p;
+  }
+  return n;
+}
+
+function allowed(ip) {
+  var n = toInt(ip);
+  if (n < 0) return false;
+  for (var i = 0; i < ALLOWED.length; i++) {
+    var c = ALLOWED[i].split('/');
+    var bits = parseInt(c[1], 10);
+    var size = Math.pow(2, 32 - bits);
+    if (Math.floor(n / size) === Math.floor(toInt(c[0]) / size)) return true;
+  }
+  return false;
+}
+
+function handler(event) {
+  var request = event.request;
+  if (ENFORCE && !allowed(event.viewer.ip)) {
+    return { statusCode: 403, statusDescription: 'Forbidden' };
+  }
+  if (request.uri === '/') {
+    return { statusCode: 302, statusDescription: 'Found', headers: { location: { value: PREFIX + '/' } } };
+  }
+  if (request.uri === PREFIX || request.uri === PREFIX + '/') {
+    request.uri = PREFIX + '/index.html';
+  }
+  return request;
+}

@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.experiments].
+title = "Experiments"
+summary = "Product experiments and pilots, behind flags, with results."
+tier = "build"
+suggested = false
+rules = ["app-code", "tests", "docs"]
+mcp = []
+fallback = "code"

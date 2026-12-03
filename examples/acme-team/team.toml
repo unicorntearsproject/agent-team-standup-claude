@@ -1,0 +1,54 @@
+# An example team: a fictional company, Acme, with two projects beside this folder.
+# Every setting not written here comes from the framework's defaults
+# (node_modules/agent-team-standup/framework/defaults.toml). The full reference is
+# docs/configuration.md in the framework.
+
+[team]
+name = "Acme"
+prefix = "ACME"                 # every session name starts with this: "ACME Strategist"
+owner = "Alex"                  # how agents refer to the person they work for
+
+[[projects]]
+name = "acme-web"
+path = "../acme-web"
+notes = "notes/acme-web.md"
+
+[[projects]]
+name = "acme-infra"
+path = "../acme-infra"
+
+[roles]
+enabled = ["strategist", "hub", "code", "qa", "debugger", "auditor", "doc-bot"]
+
+[roles.code]
+effort = "medium"               # one role on a different effort than its tier
+
+[conventions]
+dev_branch = "main"
+environments = ["local", "dev", "production"]
+bug_log = "docs/bug-log.md"
+commit_prefix = "[alex]"
+
+[launch]
+frontend = "vscode-tabs"
+
+[hub]
+enabled = true
+repo = "git@github.com:acme/acme-hub.git"
+
+[board]
+enabled = true
+stages = ["proposed", "local", "dev", "production", "parked"]
+
+[guard]
+packs = ["core", "git", "sql", "terraform", "aws"]
+
+[[guard.rules]]
+id = "deploy-script"
+kind = "ask"
+pattern = '(^|[\s/])deploy\.sh(\s|$)'
+settings = ["Bash(./deploy.sh*)", "Bash(scripts/deploy.sh*)"]
+reason = "running the deploy script"
+
+[people.alex]
+roles = ["strategist", "code", "qa"]

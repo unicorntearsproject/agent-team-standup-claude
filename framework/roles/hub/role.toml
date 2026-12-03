@@ -1,0 +1,9 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.hub].
+title = "Hub Keeper"
+summary = "Runs the shared knowledge base (agent-wiki), its sync, health and onboarding."
+tier = "light"
+suggested = true
+rules = ["docs", "utility-code"]
+mcp = []
+fallback = "strategist"
+needs = "hub"

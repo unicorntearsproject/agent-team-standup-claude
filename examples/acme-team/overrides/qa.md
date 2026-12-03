@@ -1,0 +1,2 @@
+- Proofs go in the `acme-proofs` repository, one folder per release.
+- The demo accounts are listed in `notes/acme-web.md`; never use any other account.

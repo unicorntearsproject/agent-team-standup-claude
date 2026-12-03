@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.debugger].
+title = "Debugger"
+summary = "Root causes of hard or unclear bugs."
+tier = "deep"
+suggested = true
+rules = ["app-code", "tests"]
+mcp = []
+fallback = "auditor"

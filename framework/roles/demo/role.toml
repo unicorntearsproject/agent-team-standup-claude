@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.demo].
+title = "Demo Team"
+summary = "Demo videos and simulations from briefs."
+tier = "light"
+suggested = false
+rules = ["utility-code"]
+mcp = ["playwright"]
+fallback = "strategist"

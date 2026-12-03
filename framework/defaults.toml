@@ -1,0 +1,71 @@
+# Framework defaults. A team overrides any of these in its team.toml under the same keys.
+# This file is the one home for default models, conventions and MCP server versions.
+
+[team]
+owner = "the owner"           # how agents refer to the person they work for
+
+# Model tiers. Each role names a tier in its role.toml; a team can remap a tier or set
+# a model on one role ([roles.<id>] model/effort). Values are Claude Code model aliases or IDs.
+[tiers.lead]
+model = "opus"
+effort = "medium"
+
+[tiers.deep]
+model = "fable"
+effort = "medium"
+
+[tiers.build]
+model = "fable"
+effort = "low"
+
+[tiers.light]
+model = "sonnet"
+effort = "medium"
+
+# Sub-agent types every role may use (framework/agents/<name>.md).
+[agents.coder]
+model = "opus"
+effort = "low"
+
+[agents.helper]
+model = "sonnet"
+effort = "medium"
+
+[subagents]
+max = 2
+
+[conventions]
+dev_branch = "main"
+environments = ["local", "dev", "staging", "production"]
+production = "production"
+bug_log = "docs/bug-log.md"
+bug_prefix = "B-"
+docs_root = "docs"
+commit_prefix = ""            # e.g. "[alex]": the first thing on every commit's first line
+
+[launch]
+frontend = "cli"              # cli | desktop | vscode-windows | vscode-tabs
+
+[hub]
+enabled = false
+dir = "hub"
+branch = "main"
+remote = "origin"
+agent_wiki_version = "0.22.4"
+
+[board]
+enabled = false
+hosting = "wiki"              # wiki | aws
+stages = ["proposed", "local", "dev", "staging", "production", "parked"]
+done_stage = "production"
+
+# MCP servers roles can ask for in role.toml (mcp = [...]). `{{hub.wiki_path}}` and
+# `{{hub.agent_wiki_version}}` are filled in by `ats prepare`. agent-wiki is added to
+# every role automatically when the hub is enabled.
+[mcp.agent-wiki]
+command = "npx"
+args = ["-y", "@agent-wiki/mcp@{{hub.agent_wiki_version}}", "serve", "--wiki-path", "{{hub.wiki_path}}"]
+
+[mcp.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@0.0.86"]

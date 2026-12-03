@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.doc-bot].
+title = "Doc Bot"
+summary = "Keeps the docs true, complete, organized and cross-linked."
+tier = "light"
+suggested = true
+rules = ["docs"]
+mcp = []
+fallback = "strategist"

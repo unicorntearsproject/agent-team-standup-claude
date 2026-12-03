@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.access].
+title = "Access Manager"
+summary = "Keeps IP allowlists for test environments and team tools current."
+tier = "light"
+suggested = false
+rules = ["infra"]
+mcp = []
+fallback = "strategist"

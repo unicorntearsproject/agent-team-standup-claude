@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.metrics].
+title = "Metrics"
+summary = "Health, usage and cost monitoring, in plain summaries."
+tier = "light"
+suggested = false
+rules = ["infra"]
+mcp = []
+fallback = "strategist"

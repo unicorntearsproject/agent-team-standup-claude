@@ -9,3 +9,10 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Project scaffold: the `ats` CLI entry point, the TypeScript, yarn and Biome setup, the docs index and ADRs 0001–0004.
+- Framework catalog: team rules, safety rules, five area rules, 16 roles (each with a definition and a brief), templates and two sub-agent types, rendered with a small template language.
+- `ats prepare`: generates every role folder from `team.toml`, including its brief, rules, settings (model, effort, guard, permissions, project folders), `.mcp.json` and sub-agents.
+- `ats guard`: the safety guard hook, with rules in packs; the settings `ask` list is generated from the same rules.
+- `ats hook`: session hooks that name each session for its role, a `/role` command for the VS Code tab layout, and hub sync at session start and after commits.
+- `ats hub sync|health|clone`: the shared knowledge base, with automatic resolution of clashes in generated pages.
+- `ats board check|render|publish`: the in-flight board, plus an optional AWS module (private S3, CloudFront, IP allowlist).
+- `ats secret-scan`: finds secrets in files before they are shared.

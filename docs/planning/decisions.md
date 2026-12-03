@@ -19,3 +19,8 @@ Dated decisions, newest last. Each entry says who decided it: the owner or an ag
 | 2026-12-02 | The CLI is named `ats`. Team config is TOML (`smol-toml`). Minimum Node is 22.18; development uses the current LTS (26). | agent |
 | 2026-12-02 | Commits in this repo use the GitHub noreply address, not a personal email. | agent |
 | 2026-12-02 | Guard rules are grouped into packs a team can turn on or off. The settings `ask` list is generated from the same entries. | agent |
+| 2026-12-02 | The guard's "describe" rules from ADR 0003 are implemented as an optional `prompt` pattern on `ask` rules. A team that lists `packs` must include `core`. | agent |
+| 2026-12-02 | Each role folder gets a copy of every rule file, so the links between rules work. The role file imports only its own rules. | agent |
+| 2026-12-02 | Generated team files go under `roles/`, so the team rules (`roles/CLAUDE.md`) are a parent of every role folder. VS Code tab layout opens `roles/`. | agent |
+| 2026-12-02 | The access-manager role is kept as an optional, generic "Access Manager" for IP allowlists, including the board's. | agent |
+| 2026-12-02 | The board's AWS module defaults to a CloudFront Function IP allowlist (about $0/month); WAF is optional ([ADR 0005](../adr/0005-in-flight-board-hosting.md)). | agent |

@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.qa].
+title = "QA Team"
+summary = "Browser tests on test environments, clear bug reports, and proofs that close out planned work."
+tier = "light"
+suggested = true
+rules = ["tests"]
+mcp = ["playwright"]
+fallback = "code"

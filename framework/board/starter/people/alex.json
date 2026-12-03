@@ -1,0 +1,10 @@
+{
+  "name": "Alex",
+  "updated": "2026-12-01T09:05:00Z",
+  "updated_by": "Strategist (Alex's laptop)",
+  "now": [
+    "Reviewing the sign-up flow on staging",
+    "Next: plan the billing page"
+  ],
+  "waiting_on_them": ["Sam: a go for the release window"]
+}

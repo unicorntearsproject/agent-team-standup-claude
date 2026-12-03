@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.marketing].
+title = "Marketing"
+summary = "Announcements, newsletters, copy and campaigns (drafts for approval)."
+tier = "light"
+suggested = false
+rules = ["docs"]
+mcp = []
+fallback = "strategist"
