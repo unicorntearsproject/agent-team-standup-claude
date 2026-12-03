@@ -8,7 +8,7 @@ How a person sets up a team by hand. Most people instead ask an agent to do it: 
 
 ## What you need
 
-- Node.js 22.18 or later, with corepack turned on (`corepack enable`) so `yarn` is Yarn 4.
+- Node.js 22.18 or later, and Yarn 4 through corepack: `corepack enable`. Node 25 and later don't include corepack; install it first with `npm install -g corepack`.
 - Claude Code (the `claude` command, the desktop app, or the VS Code extension).
 - git.
 - Optional: the AWS CLI, if you want the in-flight board hosted on AWS ([board](board.md)).

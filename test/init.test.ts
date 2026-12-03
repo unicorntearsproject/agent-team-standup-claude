@@ -10,7 +10,7 @@ import { checkAnswers, defaultPrefix } from '../src/init/answers.ts';
 import { checkAws, principalArn } from '../src/init/aws-check.ts';
 import { frameworkSpec } from '../src/init/command.ts';
 import { askAnswers, type Prompter, siblingRepos } from '../src/init/questions.ts';
-import { FRAMEWORK_SPEC, scaffold } from '../src/init/scaffold.ts';
+import { FRAMEWORK_SPEC, scaffold, yarnrc } from '../src/init/scaffold.ts';
 
 function scripted(answers: Record<string, string>): Prompter & { asked: string[] } {
   const asked: string[] = [];
@@ -152,4 +152,13 @@ test('init refuses a link: framework, which would install no ats command', () =>
     () => frameworkSpec('link:../fw'),
     (e: unknown) => e instanceof UsageError && /portal:\.\.\/fw/.test(e.message),
   );
+});
+
+test('a GitHub framework is approved for Yarn by its URL; other specs need no approval', () => {
+  assert.match(
+    yarnrc(FRAMEWORK_SPEC),
+    /^approvedGitRepositories:\n {2}- "https:\/\/github\.com\/unicorntearsproject\/agent-team-standup-claude\.git"$/m,
+  );
+  assert.match(yarnrc('github:acme/fw'), /"https:\/\/github\.com\/acme\/fw\.git"/);
+  assert.doesNotMatch(yarnrc('portal:../fw'), /approvedGitRepositories/);
 });

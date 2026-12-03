@@ -12,7 +12,7 @@ Run each of these and stop if one fails, telling the person what to install:
 
 ```sh
 node --version      # 22.18 or later
-yarn --version      # 4.x; if missing or 1.x: corepack enable
+yarn --version      # 4.x; if missing or 1.x: corepack enable (no corepack? npm install -g corepack)
 claude --version
 git --version
 ```

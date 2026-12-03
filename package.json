@@ -33,6 +33,7 @@
     "format": "biome format --write .",
     "test": "node --test --test-reporter=dot \"test/**/*.test.ts\"",
     "check": "yarn typecheck && yarn lint && yarn test",
+    "prepare": "tsc -p tsconfig.build.json",
     "prepack": "yarn build"
   },
   "dependencies": {

@@ -1,0 +1,29 @@
+# Typecheck, lint, test and build on every supported Node line.
+# Node 25 and later don't bundle corepack, so it is installed explicitly.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24', '26']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install -g corepack
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn check
+      - run: yarn build

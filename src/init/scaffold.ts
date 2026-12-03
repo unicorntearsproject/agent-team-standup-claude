@@ -134,13 +134,26 @@ Facts every role needs about this project. Keep it current; link to the project'
 }
 
 /** Writes the team's files under `root`; returns the paths written (skipping existing ones). */
+/**
+ * The team's .yarnrc.yml. Yarn 4.17 fetches a git dependency only if its URL matches
+ * `approvedGitRepositories`, so a `github:owner/repo` framework is approved by its URL.
+ */
+export function yarnrc(frameworkSpec: string): string {
+  const lines = ['nodeLinker: node-modules', 'enableTelemetry: false'];
+  const github = /^github:([\w.-]+\/[\w.-]+?)(#.*)?$/.exec(frameworkSpec);
+  if (github) {
+    lines.push('approvedGitRepositories:', `  - "https://github.com/${github[1]}.git"`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 export function scaffold(root: string, answers: Answers, frameworkSpec = FRAMEWORK_SPEC): string[] {
   const files: [string, string][] = [
     ['team.toml', teamToml(answers)],
     ['package.json', packageJson(answers, frameworkSpec)],
     ['.gitignore', GITIGNORE],
     // Hooks call the framework by its path on disk, so packages must be real folders (no PnP).
-    ['.yarnrc.yml', 'nodeLinker: node-modules\nenableTelemetry: false\n'],
+    ['.yarnrc.yml', yarnrc(frameworkSpec)],
     ['README.md', readme(answers)],
     [
       'overrides/README.md',
