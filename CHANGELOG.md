@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Project scaffold: the `ats` CLI entry point, the TypeScript, yarn and Biome setup, the docs index and ADRs 0001–0004.
-- Framework catalog: team rules, safety rules, five area rules, 16 roles (each with a definition and a brief), templates and two sub-agent types, rendered with a small template language.
+- Framework catalog: team rules, safety rules, five area rules, 17 roles (each with a definition and a brief), templates and two sub-agent types, rendered with a small template language.
 - `ats prepare`: generates every role folder from `team.toml`, including its brief, rules, settings (model, effort, guard, permissions, project folders), `.mcp.json` and sub-agents.
 - `ats guard`: the safety guard hook, with rules in packs; the settings `ask` list is generated from the same rules.
 - `ats hook`: session hooks that name each session for its role, a `/role` command for the VS Code tab layout, and hub sync at session start and after commits.
@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows
 - `ats init`: creates a team from setup questions (one add-or-skip per role) or from an answers file written by an agent, checks AWS access and IAM permissions before offering the AWS board, then installs and prepares.
 - `ats start`, `ats open` and `ats doctor`: start a role in the terminal, open roles in VS Code, and check a team's setup.
 - `ats seed-sessions`: puts every role in the VS Code session list for `roles/`, already named and briefed, on the model and effort chosen for that role, so the tab layout needs no `/role` round. `--fix-models` puts existing sessions back on their roles' models.
+- An Infra role (opus, medium effort): the only role that plans and applies, with infra rules for the plan-before-apply workflow, what counts as the team's resources, approvals, cost limits, hosting and records. A new `[infra]` section in `team.toml` sets the tool (Terragrunt or Terraform), the cloud profile and region, and the name prefix and `Project` tag.
 - CI on Node 22, 24 and 26: typecheck, lint, tests and build.
 - Docs: getting started, setup for agents, front-ends, the `team.toml` reference and the CLI reference.
 

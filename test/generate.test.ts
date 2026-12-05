@@ -7,7 +7,7 @@ import { loadTeam } from '../src/config/load.ts';
 import { planFiles } from '../src/generate/plan.ts';
 import { writePlan } from '../src/generate/prepare.ts';
 import { guardHook } from '../src/guard/command.ts';
-import { exampleTeam, teamWith } from './helpers.ts';
+import { exampleTeam, MINIMAL, teamWith } from './helpers.ts';
 
 /** A team with every catalog role, the hub and the AWS board on: the widest render. */
 function everythingTeam(): string {
@@ -136,4 +136,34 @@ test('writePlan rewrites only what changed and records hashes', () => {
   const manifest = JSON.parse(readFileSync(join(root, '.ats', 'manifest.json'), 'utf8'));
   assert.ok(manifest.files['roles/qa/CLAUDE.md']);
   assert.ok(dirname(root));
+});
+
+test('the Infra role runs on opus/medium and its rules carry the team account and ownership', () => {
+  const { files } = planFiles(loadTeam(exampleTeam()));
+  const file = (path: string) => files.find((f) => f.path === path)?.content ?? '';
+  const settings = JSON.parse(file('roles/infra/.claude/settings.json'));
+  assert.equal(settings.model, 'opus');
+  assert.equal(settings.effortLevel, 'medium');
+  const rules = file('roles/infra/.rules/infra.md');
+  assert.match(rules, /`--profile acme` `--region us-east-1`/);
+  assert.match(rules, /name starts with `acme-` and it carries the tag `Project = acme`/);
+  assert.match(rules, /terragrunt init -reconfigure/);
+  assert.match(rules, /Never delete the shared Terragrunt cache/);
+  assert.match(rules, /`ACME Infra Team` owns infrastructure/);
+  assert.match(file('roles/infra/CLAUDE.md'), /You are the only role that runs `plan` and `apply`/);
+});
+
+test('infra defaults: terraform without a profile drops the Terragrunt rules and names no account', () => {
+  const root = teamWith(
+    '[team]\nname = "Big Co"\nprefix = "BC"\n[roles]\nenabled = ["code"]\n[infra]\ntool = "terraform"\n',
+  );
+  const config = loadTeam(root);
+  assert.equal(config.infra.name_prefix, 'bc-');
+  assert.equal(config.infra.project_tag, 'big-co');
+  const rules =
+    planFiles(config).files.find((f) => f.path === 'roles/code/.rules/infra.md')?.content ?? '';
+  assert.match(rules, /terraform plan -out=tfplan/);
+  assert.doesNotMatch(rules, /Terragrunt cache|--profile|owns infrastructure/);
+  assert.match(rules, /the team's profile and region/);
+  assert.throws(() => loadTeam(teamWith(`${MINIMAL}[infra]\ntool = "pulumi"\n`)), /infra\.tool/);
 });

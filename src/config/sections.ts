@@ -6,6 +6,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { isTable, type Reader, type Table } from './merge.ts';
 import {
   FRONTENDS,
+  INFRA_TOOLS,
   type McpServer,
   type ModelChoice,
   type Project,
@@ -142,6 +143,25 @@ function board(reader: Reader, raw: Table): TeamConfig['board'] {
   return result;
 }
 
+/** Lowercase words joined by hyphens: the default name prefix and Project tag. */
+function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function infra(reader: Reader, raw: Table, name: string, prefix: string): TeamConfig['infra'] {
+  reader.known(raw, 'infra', ['tool', 'profile', 'region', 'name_prefix', 'project_tag']);
+  return {
+    tool: reader.oneOf(raw, 'tool', 'infra', INFRA_TOOLS, 'terragrunt'),
+    profile: reader.optionalString(raw, 'profile', 'infra') ?? '',
+    region: reader.optionalString(raw, 'region', 'infra') ?? '',
+    name_prefix: reader.optionalString(raw, 'name_prefix', 'infra') || `${slug(prefix)}-`,
+    project_tag: reader.optionalString(raw, 'project_tag', 'infra') || slug(name),
+  };
+}
+
 /** Reads every section of the merged table into a TeamConfig. */
 export function readSections(reader: Reader, root: string, merged: Table): TeamConfig {
   const team = reader.table(merged.team, 'team');
@@ -210,6 +230,12 @@ export function readSections(reader: Reader, root: string, merged: Table): TeamC
     launch: { frontend: reader.oneOf(launch, 'frontend', 'launch', FRONTENDS, 'cli') },
     hub: hub(reader, reader.table(merged.hub, 'hub')),
     board: board(reader, reader.table(merged.board, 'board')),
+    infra: infra(
+      reader,
+      reader.table(merged.infra, 'infra'),
+      reader.optionalString(team, 'name', 'team') ?? '',
+      prefix,
+    ),
     guard: reader.table(merged.guard, 'guard') as TeamGuardConfig,
     people: people(reader, merged.people),
     mcp: mcpServers(reader, merged.mcp),

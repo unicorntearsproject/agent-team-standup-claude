@@ -94,6 +94,18 @@ The in-flight board. Details and the AWS option: [In-flight board](board.md).
 
 `[board.aws]` takes `profile`, `region`, `bucket`, `prefix` (default `in-flight`), and optionally `distribution` and `url`, from the board module's outputs. `bucket` may be empty until `hosting = "aws"`: see [switching on AWS hosting](board.md#switching-on-aws-hosting).
 
+## [infra]
+
+How the team manages infrastructure. The infra rules and the Infra role read it.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `tool` | `"terragrunt"` | `terragrunt` or `terraform`: every plan and apply goes through it. |
+| `profile` | `""` | The cloud CLI profile, passed explicitly on every raw call. |
+| `region` | `""` | The region, passed explicitly on every raw call. |
+| `name_prefix` | team prefix, lowercased, plus `-` | With `project_tag`, what makes a resource the team's. Anything without both is never touched. |
+| `project_tag` | team name, lowercased and hyphenated | The value of the `Project` tag on every resource. |
+
 ## [guard]
 
 `packs`, `where` and `[[guard.rules]]`: see [Safety guard](guard.md#changing-it-for-a-team).

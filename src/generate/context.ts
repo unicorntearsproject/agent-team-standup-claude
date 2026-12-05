@@ -67,6 +67,7 @@ export function templateContext(
       agent_wiki_version: config.hub.agent_wiki_version,
     },
     board: { stages: config.board.stages, done_stage: config.board.done_stage },
+    infra: config.infra,
     launch: {
       frontend: config.launch.frontend,
       frontend_name: FRONTEND_NAMES[config.launch.frontend],
@@ -83,6 +84,9 @@ export function templateContext(
     board_aws: config.board.enabled && config.board.hosting === 'aws',
     people: Object.keys(config.people).length > 0,
     'conventions.commit_prefix': config.conventions.commit_prefix !== '',
+    'infra.terragrunt': config.infra.tool === 'terragrunt',
+    'infra.profile': config.infra.profile !== '',
+    'infra.region': config.infra.region !== '',
   };
   return {
     values,

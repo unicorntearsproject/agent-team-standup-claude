@@ -18,7 +18,7 @@ name = "acme-infra"
 path = "../acme-infra"
 
 [roles]
-enabled = ["strategist", "hub", "code", "qa", "debugger", "auditor", "doc-bot"]
+enabled = ["strategist", "hub", "code", "infra", "qa", "debugger", "auditor", "doc-bot"]
 
 [roles.code]
 effort = "medium"               # one role on a different effort than its tier
@@ -31,6 +31,12 @@ commit_prefix = "[alex]"
 
 [launch]
 frontend = "vscode-tabs"
+
+[infra]
+tool = "terragrunt"
+profile = "acme"                # passed explicitly on every raw cloud CLI call
+region = "us-east-1"
+# name_prefix = "acme-" and project_tag = "acme" come from the team prefix and name.
 
 [hub]
 enabled = true

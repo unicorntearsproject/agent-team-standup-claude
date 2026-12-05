@@ -1,0 +1,8 @@
+# Role definition: read by `ats`. Teams override any field in team.toml under [roles.infra].
+title = "Infra Team"
+summary = "Cloud infrastructure as code: designs, plans and applies, costs, hosting and deploy pipelines."
+tier = "lead"
+suggested = true
+rules = ["infra", "utility-code", "docs"]
+mcp = []
+fallback = "strategist"

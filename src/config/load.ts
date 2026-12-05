@@ -22,6 +22,7 @@ const TOP_LEVEL = [
   'launch',
   'hub',
   'board',
+  'infra',
   'guard',
   'people',
   'mcp',

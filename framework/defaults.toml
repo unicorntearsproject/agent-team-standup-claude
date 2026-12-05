@@ -46,6 +46,14 @@ commit_prefix = ""            # e.g. "[alex]": the first thing on every commit's
 [launch]
 frontend = "cli"              # cli | desktop | vscode-windows | vscode-tabs
 
+# How the team manages infrastructure (the infra rules and the Infra role read this).
+[infra]
+tool = "terragrunt"           # terragrunt | terraform: every plan and apply goes through it
+profile = ""                  # cloud CLI profile, passed explicitly on every raw call
+region = ""                   # region, passed explicitly on every raw call
+# name_prefix and project_tag default to the team prefix ("acme-") and name ("acme"):
+# a resource is the team's only if it has both.
+
 [hub]
 enabled = false
 dir = "hub"

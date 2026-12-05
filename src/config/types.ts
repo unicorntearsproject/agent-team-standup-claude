@@ -49,6 +49,21 @@ export interface BoardAws {
   url?: string;
 }
 
+export const INFRA_TOOLS = ['terragrunt', 'terraform'] as const;
+
+/** How the team manages infrastructure; read by the infra rules and the Infra role. */
+export interface InfraConfig {
+  /** The infrastructure-as-code tool every plan and apply runs through. */
+  tool: (typeof INFRA_TOOLS)[number];
+  /** Cloud CLI profile passed explicitly on every raw call; empty if the team sets none. */
+  profile: string;
+  /** Region passed explicitly on every raw call; empty if the team sets none. */
+  region: string;
+  /** Resources are the team's only with this name prefix and this `Project` tag. */
+  name_prefix: string;
+  project_tag: string;
+}
+
 export interface TeamConfig {
   /** Absolute path of the folder holding team.toml. */
   root: string;
@@ -83,6 +98,7 @@ export interface TeamConfig {
     done_stage: string;
     aws?: BoardAws;
   };
+  infra: InfraConfig;
   guard: TeamGuardConfig;
   people: Record<string, { roles: string[] }>;
   mcp: Record<string, McpServer>;
