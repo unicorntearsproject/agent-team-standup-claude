@@ -1,5 +1,7 @@
 # agent-team-standup
 
+![Assemble the crew: a Strategist at the center of a glowing network of specialist Claude Code agents, with a guard and a shared wiki hub](docs/assets/hero.png)
+
 Stand up a team of Claude Code agents that work together like a real team. A Strategist plans and hands out work. Specialist roles each have their own brief. Shared team rules apply to everyone, a safety guard stops destructive commands for a human OK, and a shared wiki holds what the team knows.
 
 > **Status:** pre-alpha (0.x). Everything below works; the public release is next ([roadmap](docs/planning/roadmap.md)).
