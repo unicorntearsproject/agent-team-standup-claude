@@ -8,6 +8,19 @@
     "type": "git",
     "url": "git+https://github.com/unicorntearsproject/agent-team-standup-claude.git"
   },
+  "homepage": "https://github.com/unicorntearsproject/agent-team-standup-claude#readme",
+  "bugs": {
+    "url": "https://github.com/unicorntearsproject/agent-team-standup-claude/issues"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "agents",
+    "multi-agent",
+    "ai-team",
+    "cli",
+    "orchestration"
+  ],
   "type": "module",
   "bin": {
     "ats": "dist/cli.js"
@@ -20,7 +33,8 @@
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "THIRD_PARTY_LICENSES.md"
+    "THIRD_PARTY_LICENSES.md",
+    "!docs/assets"
   ],
   "engines": {
     "node": ">=22.18"

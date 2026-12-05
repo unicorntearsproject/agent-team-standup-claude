@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
 - Project scaffold: the `ats` CLI entry point, the TypeScript, yarn and Biome setup, the docs index and ADRs 0001–0004.
@@ -27,3 +29,6 @@ All notable changes to this project are documented here. The format follows
 
 - `ats seed-sessions --model` seeded every role on one model, and sessions keep the model they were seeded on, so the models chosen per role were lost. The option is gone: seeding always uses each role's model and effort, and `--fix-models` repairs sessions seeded the old way.
 - A team set up with AWS board hosting failed `ats prepare` with "board.aws.bucket must be a non-empty string", because the bucket only exists after the board module is deployed. `ats init` now starts such a team on the wiki board with the AWS settings ready, `ats doctor` says how to switch, and the bucket is required only once `hosting = "aws"`.
+
+[Unreleased]: https://github.com/unicorntearsproject/agent-team-standup-claude/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/unicorntearsproject/agent-team-standup-claude/releases/tag/v0.1.0

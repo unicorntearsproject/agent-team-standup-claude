@@ -1,6 +1,6 @@
 # agent-team-standup
 
-![Assemble the crew: a Strategist at the center of a glowing network of specialist Claude Code agents, with a guard and a shared wiki hub](docs/assets/hero.png)
+![Assemble the crew: a Strategist at the center of a glowing network of specialist Claude Code agents, with a guard and a shared wiki hub](https://raw.githubusercontent.com/unicorntearsproject/agent-team-standup-claude/main/docs/assets/hero.png)
 
 Stand up a team of Claude Code agents that work together like a real team. A Strategist plans and hands out work. Specialist roles each have their own brief. Shared team rules apply to everyone, a safety guard stops destructive commands for a human OK, and a shared wiki holds what the team knows.
 
@@ -50,4 +50,4 @@ Details: [Getting started](docs/getting-started.md).
 
 ## Wire it or hire it
 
-![Wire it or hire it: graph-based agent workflows compared with a team of role sessions, row by row, with the rule of thumb "Can you draw the process before it runs? Yes: wire a graph. No: hire a team."](docs/assets/graph-vs-team.png)
+![Wire it or hire it: graph-based agent workflows compared with a team of role sessions, row by row, with the rule of thumb "Can you draw the process before it runs? Yes: wire a graph. No: hire a team."](https://raw.githubusercontent.com/unicorntearsproject/agent-team-standup-claude/main/docs/assets/graph-vs-team.png)
