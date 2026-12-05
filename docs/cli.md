@@ -12,7 +12,7 @@ In a team folder, run it as `yarn ats <command>`. Every command takes `--help`. 
 | `ats prepare [role…] [--check]` | Generates `roles/` from `team.toml`. Only changed files are rewritten. `--check` writes nothing and exits 1 if anything is out of date. |
 | `ats start <role> [-- claude options]` | Prepares the role, then runs `claude` in its folder with its session name, model and effort. |
 | `ats open [role]` | Opens a role's folder in a new VS Code window, or with no role the `roles/` folder for a tab per role. See [Front-ends](front-ends.md). |
-| `ats seed-sessions [--model M] [--force] [--dry-run]` | Puts every role in the session list of `roles/`, named and briefed, for the VS Code tab layout: one short billed turn per role. See [Front-ends](front-ends.md). |
+| `ats seed-sessions [--force] [--dry-run]`, `ats seed-sessions --fix-models [role…]` | Puts every role in the session list of `roles/`, named and briefed, on its own model and effort, for the VS Code tab layout: one short billed turn per role. `--fix-models` puts claimed sessions back on their roles' models. See [Front-ends](front-ends.md). |
 | `ats doctor` | Checks the tools, the projects, the hub and whether `roles/` is up to date, and says how to fix each problem. |
 | `ats hub sync\|health\|clone [--no-wiki]` | The shared knowledge base: sync it with its remote, check its health, or clone it. |
 | `ats board check\|render\|publish` | The in-flight board: validate it, render it to HTML, or publish it. See [In-flight board](board.md). |
