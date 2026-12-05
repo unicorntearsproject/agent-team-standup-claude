@@ -28,7 +28,7 @@ These never run, whatever the mode. They are in the `core` pack, which is always
   - **The team's delete roots:** folders listed in [`delete_roots`](#delete-roots). Off unless a team lists some.
   - **`git rm -r`** without `-f` or `--force` is not treated as a delete: it removes only tracked, unmodified files, which git can restore. `git rm -rf` is still blocked, since the force flag discards uncommitted edits.
   - Each piece of a compound command is checked, so `cd x && rm -r y` is caught.
-  - Text that only mentions a folder delete, such as `grep "rm -rf" docs/`, is blocked too. This is on purpose: it fails safe.
+  - Text that only mentions a folder delete, such as `grep "rm -rf" docs/`, is blocked too. This is on purpose: it fails safe. To write about one, for example in a commit message, put the text in a file and pass the file (`git commit -F <file>`).
 
 ## What it asks about
 
