@@ -27,6 +27,10 @@ export const commands: Record<string, Command> = {
   open: lazy('Open a role, or all roles, in VS Code', async () => ({
     run: (await import('./commands/launch.ts')).open,
   })),
+  'seed-sessions': lazy(
+    'List every role in the session list of roles/, named (VS Code tabs)',
+    () => import('./commands/seed.ts'),
+  ),
   doctor: lazy(
     'Check the team setup and say how to fix problems',
     () => import('./commands/doctor.ts'),

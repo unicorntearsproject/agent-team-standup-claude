@@ -41,6 +41,8 @@ yarn ats open                # roles/ in the current window
 2. Type `/role qa` (any role id from `roles/TEAM.md`). The tab is renamed `ACME QA Team` and gets the QA brief.
 3. Repeat for each role you want open.
 
+To skip step 2 for every role, run `yarn ats seed-sessions` once. It runs one short, hidden Claude turn per role in `roles/` (`claude -p "/role <id>"` with a session id it picks and the role's session name), so each role shows up in the extension's session list already named and briefed. Click one to open it as a tab. It costs one model turn per role and prints the total; roles that already have a session are skipped (`--force` seeds new ones, `--model` picks a cheaper model for the seeding turn, `--dry-run` only prints the commands).
+
 When you reopen the folder later, VS Code restores the tabs and their conversations. Each restored tab gets its name back automatically on its first start-up or prompt, because the team remembers which conversation took which role (`.ats/sessions.json`). No `/rename` round needed.
 
 Limits of this layout, which the per-role layouts don't have:

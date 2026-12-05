@@ -3,8 +3,8 @@
  * role (`.ats/sessions.json`, git-ignored). When VS Code restores a tab, the SessionStart
  * hook looks its session ID up here and gives the tab its name back.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { writeFileAtomic } from '../fsx.ts';
 import { tryLock } from '../hub/lock.ts';
 import { log } from '../log.ts';
@@ -44,6 +44,7 @@ function pause(ms: number): void {
 
 /** Records that `sessionId` is now `role`. Waits briefly if another tab is writing. */
 export function recordClaim(root: string, sessionId: string, role: string, now = new Date()): void {
+  mkdirSync(dirname(file(root)), { recursive: true });
   const lockFile = `${file(root)}.lock`;
   let release = tryLock(lockFile);
   for (let attempt = 0; !release && attempt < 40; attempt++) {

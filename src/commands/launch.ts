@@ -75,6 +75,9 @@ export async function open(args: string[]): Promise<number> {
   });
   if (result.error)
     throw new UsageError(`could not run VS Code's \`code\` command: ${result.error.message}`);
-  if (!id) out('In each new Claude tab, type /role <name> to take a role. TEAM.md lists them.');
+  if (!id) {
+    out('In each new Claude tab, type /role <name> to take a role. TEAM.md lists them.');
+    out('Or run ats seed-sessions once to list every role, named, in the session list.');
+  }
   return result.status ?? 1;
 }

@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 - `ats secret-scan`: finds secrets in files before they are shared.
 - `ats init`: creates a team from setup questions (one add-or-skip per role) or from an answers file written by an agent, checks AWS access and IAM permissions before offering the AWS board, then installs and prepares.
 - `ats start`, `ats open` and `ats doctor`: start a role in the terminal, open roles in VS Code, and check a team's setup.
+- `ats seed-sessions`: puts every role in the VS Code session list for `roles/`, already named and briefed, so the tab layout needs no `/role` round.
 - CI on Node 22, 24 and 26: typecheck, lint, tests and build.
 - Docs: getting started, setup for agents, front-ends, the `team.toml` reference and the CLI reference.
 
