@@ -28,3 +28,4 @@ Dated decisions, newest last. Each entry says who decided it: the owner or an ag
 | 2026-12-02 | The guard hook command carries only `--policy`. Its strict argument parsing (fail closed) stays. | agent |
 | 2026-12-02 | CI runs on Node 22, 24 and 26 and installs corepack explicitly, since Node 25+ no longer bundles it. | agent |
 | 2026-12-04 | `ats seed-sessions` seeds one headless session per role (`--session-id`, `--name`, `/role`). It is never run automatically, since each role costs a model turn; it records a claim only after a run succeeds and skips roles that already have one. | owner (feature), agent (design) |
+| 2026-12-04 | The repository is public. Before the switch, every commit was checked: noreply author only, no client or personal identifiers, and a secret scan of each commit's tree came back clean. npm publish and tagging are still waiting on the owner. | owner |

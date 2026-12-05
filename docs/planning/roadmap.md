@@ -11,4 +11,4 @@
 | 2 | CLI: `init`, `prepare`, `start`, `open`, `doctor`; the guard and its policy packs; session naming; secret scan | done |
 | 3 | Hub: agent-wiki connection, `hub sync` and `hub health`; the in-flight board renderer and the optional AWS module | done |
 | 4 | Example team, setup guide for agents, CI, clean-room smoke test | done |
-| 5 | Public release and npm publish (the owner's explicit go) | waiting on the owner |
+| 5 | Public release and npm publish (the owner's explicit go) | repo public 2026-12-04; npm publish and a tagged release waiting on the owner |
