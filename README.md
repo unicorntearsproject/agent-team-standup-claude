@@ -47,3 +47,7 @@ Details: [Getting started](docs/getting-started.md).
 ## License
 
 [MIT](LICENSE). Third-party licenses: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+## Wire it or hire it
+
+![Wire it or hire it: graph-based agent workflows compared with a team of role sessions, row by row, with the rule of thumb "Can you draw the process before it runs? Yes: wire a graph. No: hire a team."](docs/assets/graph-vs-team.png)
