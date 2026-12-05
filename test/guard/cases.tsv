@@ -10,6 +10,9 @@
 #   TEAM:<json>         the team's whole [guard] section as JSON (overrides PACKS)
 #   POLICY:<broken|missing|invalid|stale>   run the hook with a bad --policy file
 #   STDIN               the last column is the hook's raw stdin, not a command
+#   ROOTS:<a,b,...>     the team's [guard] delete_roots (added to the packs)
+#   CWD:<path>          the session's working folder, sent as the hook input's cwd
+#   TMPDIR:<path>       the hook's TMPDIR (default: unset, so mktemp uses /tmp)
 # Cases run through the real hook entry, with the compiled policy written to a file.
 
 ok	git status
@@ -167,3 +170,54 @@ ok	STDIN
 ok	STDIN	[1,2,3]
 ok	STDIN	{"tool_name":"Bash"}
 BLOCK	STDIN	{"tool_input":{"command":"rm -rf build/"}}
+
+# A team's delete roots ([guard] delete_roots): every target must resolve inside one.
+ok	ROOTS:/srv/acme-scratch	rm -r /srv/acme-scratch/qa/tmp-brandcheck
+ok	ROOTS:/srv/acme-scratch	rm -rf /srv/acme-scratch
+ok	ROOTS:/srv/acme-site/out	CWD:/srv/acme-site	rm -rf out
+ok	ROOTS:/srv/acme-site/out	CWD:/srv/acme-site	rm -rf out/*
+ok	ROOTS:/srv/acme-site/out,/srv/acme-scratch	CWD:/srv/acme-site	rm -rf out /srv/acme-scratch/x
+ok	ROOTS:/srv/acme-scratch	find /srv/acme-scratch/run -name "*.log" -delete
+BLOCK	CWD:/srv/acme-site	rm -rf out
+BLOCK	ROOTS:/srv/acme-site/out	rm -rf out
+BLOCK	ROOTS:/srv/acme-site/out	CWD:/srv/acme-site	rm -rf src
+BLOCK	ROOTS:/srv/acme-site/out	CWD:/srv/acme-site	rm -rf out src
+BLOCK	ROOTS:/srv/acme-site/out	CWD:/srv/acme-site	rm -rf out/../src
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf /srv/acme-scratch-other
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf /srv/*
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf /srv/acme-site
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf /srv/acme-scratch/x /srv/acme-site
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf "$HOME/x"
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf /
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf ~
+BLOCK	ROOTS:/srv/acme-scratch	rm -rf /srv/acme-scratch/$X
+ERROR	ROOTS:/	git status
+ERROR	ROOTS:/srv	git status
+ERROR	ROOTS:relative/path	git status
+ERROR	ROOTS:~/scratch	git status
+ERROR	ROOTS:/home	git status
+ERROR	ROOTS:/srv/acme-*	git status
+ERROR	ROOTS:/srv/acme/../etc	git status
+
+# git rm -r only removes tracked, unmodified files; with a force flag it can discard work.
+ok	git rm -rq src/old
+ok	git rm -r --cached build
+ok	git -C /srv/acme-site rm -r docs/old
+BLOCK	git rm -rf src/old
+BLOCK	git rm -r --force src/old
+BLOCK	git rm -r x && rm -rf y
+
+# A quoted variable set from mktemp -d in a temp folder (or a delete root), never reassigned.
+ok	d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+ok	d="$(mktemp -d -p /tmp)"; rm -rf "$d"
+ok	tmp=$(mktemp -d /tmp/build.XXXXXX) && rm -rf "${tmp}/out"
+ok	TMPDIR:/tmp/claude-1	d=$(mktemp -d); rm -rf "$d"
+ok	ROOTS:/srv/acme-scratch	d=$(mktemp -d -p /srv/acme-scratch); rm -rf "$d"
+BLOCK	d=$(mktemp -d); rm -rf $d
+BLOCK	d=$(mktemp -d); d=/srv/x; rm -rf "$d"
+BLOCK	d=$(mktemp -d -p /srv/x); rm -rf "$d"
+BLOCK	TMPDIR=/srv/x; d=$(mktemp -d); rm -rf "$d"
+BLOCK	TMPDIR:/srv/x	d=$(mktemp -d); rm -rf "$d"
+BLOCK	d=$(mktemp); rm -rf "$d"
+BLOCK	d=$(mktemp -d); rm -rf "$d/../x"
+BLOCK	rm -rf "$d"

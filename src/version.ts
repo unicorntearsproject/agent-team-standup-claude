@@ -3,4 +3,4 @@
  * in step. Generated files record it so `ats doctor` can spot role folders made by an
  * older version.
  */
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';

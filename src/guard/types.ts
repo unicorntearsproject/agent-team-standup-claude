@@ -30,6 +30,8 @@ export interface TeamGuardConfig {
   /** Places a description may name. Replaces the defaults. */
   where?: string[];
   rules?: TeamRule[];
+  /** Absolute folders where folder deletes are allowed, besides temp folders. Default none. */
+  delete_roots?: string[];
 }
 
 /** One rule in a compiled policy. */
@@ -45,7 +47,11 @@ export interface CompiledRule {
   reason: string;
 }
 
-/** Bumped whenever the compiled JSON changes shape; the hook refuses any other value. */
+/**
+ * Bumped whenever the compiled JSON changes shape; the hook refuses any other value.
+ * Optional additions that older files may lack (`delete_roots`) don't bump it, so an
+ * upgrade never locks a team out before it runs `ats prepare` again.
+ */
 export const COMPILED_FORMAT = 1;
 
 /** What the generator writes and the hook reads. */
@@ -55,6 +61,8 @@ export interface CompiledPolicy {
   where: string[];
   undo: string;
   deny: string[];
+  /** The team's delete roots, normalized; empty when none (and in older files). */
+  delete_roots: string[];
   /** Block rules first, then ask rules, each in policy order with team rules last. */
   rules: CompiledRule[];
 }
@@ -63,6 +71,8 @@ export interface CompiledPolicy {
 export interface GuardInput {
   tool_name?: string;
   tool_input?: { command?: string; description?: string };
+  /** The session's working folder, which Claude Code sends to every hook. */
+  cwd?: string;
 }
 
 export interface GuardResult {

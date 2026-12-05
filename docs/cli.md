@@ -29,4 +29,4 @@ In a team folder, run it as `yarn ats <command>`. Every command takes `--help`. 
 
 ## Logging
 
-Diagnostics go to stderr. Set `ATS_LOG_LEVEL` to `debug`, `info`, `warn` or `error`. Command output goes to stdout.
+Diagnostics go to stderr. Set `ATS_LOG_LEVEL` to `debug`, `info`, `warn` or `error`. Command output goes to stdout. An unexpected error prints its message; run again with `ATS_LOG_LEVEL=debug` to see its stack trace.

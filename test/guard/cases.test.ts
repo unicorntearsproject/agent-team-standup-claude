@@ -25,6 +25,8 @@ interface Case {
   description: string;
   team: TeamGuardConfig;
   policy?: string;
+  cwd?: string;
+  tmpdir?: string;
   stdin: boolean;
   command: string;
 }
@@ -50,6 +52,10 @@ function parseLine(raw: string, line: number): Case {
     else if (option.startsWith('PACKS:')) item.team = { packs: option.slice(6).split(',') };
     else if (option.startsWith('TEAM:')) item.team = JSON.parse(option.slice(5)) as TeamGuardConfig;
     else if (option.startsWith('POLICY:')) item.policy = option.slice(7);
+    else if (option.startsWith('ROOTS:'))
+      item.team = { ...item.team, delete_roots: option.slice(6).split(',') };
+    else if (option.startsWith('CWD:')) item.cwd = option.slice(4);
+    else if (option.startsWith('TMPDIR:')) item.tmpdir = option.slice(7);
     else throw new Error(`cases.tsv:${line}: unknown option ${option}`);
   }
   return item;
@@ -84,8 +90,11 @@ async function outcome(item: Case): Promise<string> {
     : JSON.stringify({
         tool_name: item.tool,
         tool_input: { command: item.command, description: item.description },
+        ...(item.cwd ? { cwd: item.cwd } : {}),
       });
-  const response = await guardHook(['--policy', policyFile(item)], stdin);
+  // The hook's TMPDIR is fixed per case, so the machine running the tests can't change results.
+  const env = item.tmpdir ? { tmpdir: item.tmpdir } : {};
+  const response = await guardHook(['--policy', policyFile(item)], stdin, env);
   if (response.code === 2) return 'BLOCK';
   assert.equal(response.code, 0);
   if (response.stdout === '') return 'ok';

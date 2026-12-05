@@ -4,6 +4,7 @@
  * and the settings `ask` list come from the same compiled rules, they can't drift.
  */
 import { ConfigError } from '../errors.ts';
+import { checkRoots } from './delete-roots.ts';
 import { type FrameworkPolicy, loadFrameworkPolicy, parseRule } from './framework.ts';
 import {
   COMPILED_FORMAT,
@@ -53,10 +54,12 @@ function teamRules(raw: unknown, base: FrameworkPolicy, problems: Problems): Com
  * default packs are on. A team's `packs` replaces the defaults and must include `core`;
  * its `where` list replaces the default place words; its rules are added after the
  * framework's. Block rules come before ask rules so a command that matches both is blocked.
+ * Its `delete_roots` are checked against the home folder and `protect` (the team folder and
+ * its projects), which a root may never hold.
  * Throws `ConfigError` listing every problem: unknown packs, invalid expressions, missing
- * fields, duplicate ids.
+ * fields, duplicate ids, unsafe delete roots.
  */
-export function compilePolicy(team?: TeamGuardConfig): CompiledPolicy {
+export function compilePolicy(team?: TeamGuardConfig, protect: string[] = []): CompiledPolicy {
   const base = loadFrameworkPolicy();
   const raw: unknown = team ?? {};
   const problems: Problems = [];
@@ -67,6 +70,7 @@ export function compilePolicy(team?: TeamGuardConfig): CompiledPolicy {
     problems.push('where must name at least one place');
   }
   const extra = teamRules(raw.rules, base, problems);
+  const deleteRoots = checkRoots(raw.delete_roots, protect, problems);
   if (problems.length > 0) throw new ConfigError(TEAM_SOURCE, problems);
   const active = [...base.rules.filter((rule) => packs.includes(rule.pack)), ...extra];
   return {
@@ -75,6 +79,7 @@ export function compilePolicy(team?: TeamGuardConfig): CompiledPolicy {
     where: [...where],
     undo: base.undo,
     deny: [...base.deny],
+    delete_roots: deleteRoots,
     rules: [
       ...active.filter((rule) => rule.kind === 'block'),
       ...active.filter((rule) => rule.kind === 'ask'),

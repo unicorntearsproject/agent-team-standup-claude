@@ -25,3 +25,6 @@ tfplan
 .claude/settings.local.json
 notes.txt
 todo.txt
+
+# Test files that must not live in /tmp (symlinks)
+.test-tmp/

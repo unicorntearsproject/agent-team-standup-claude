@@ -23,8 +23,10 @@ These never run, whatever the mode. They are in the `core` pack, which is always
 - Force-pushing `main`, `master`, `production` or `deploy`.
 - Piping a download into a shell (`curl ... | sh`).
 - **Deleting folders:** `rm -r`, `find ... -delete`, `Remove-Item -Recurse`, `rmdir /s`, `rmtree`, `rimraf`, `rmSync`, `xargs rm` and the like. Shell and Windows path translation can turn a harmless-looking delete into a disaster.
-  - **The one exception:** an agent removing its own temporary work under a temp folder, written out in full. For example `/tmp/<folder>`, `/var/tmp/<folder>`, or `C:\Users\<you>\AppData\Local\Temp\<folder>` (also written `/c/Users/...` or `/mnt/c/Users/...`).
-  - The path must have no variables, no `..`, no `%VAR%` and no wildcard at the top level.
+  - **Temp folders:** an agent may remove its own temporary work under a temp folder, written out in full. For example `/tmp/<folder>`, `/var/tmp/<folder>`, or `C:\Users\<you>\AppData\Local\Temp\<folder>` (also written `/c/Users/...` or `/mnt/c/Users/...`). The path must have no variables, no `..`, no `%VAR%` and no wildcard at the top level.
+  - **A folder the command just made:** `d=$(mktemp -d); trap 'rm -rf "$d"' EXIT` passes when the variable is quoted, every assignment to it is a `mktemp -d` in a temp folder (or a delete root), and the command never reassigns it or sets `TMPDIR`. With no folder given, `mktemp` uses `TMPDIR`, so the hook's `TMPDIR` must be a temp folder too (unset means `/tmp`).
+  - **The team's delete roots:** folders listed in [`delete_roots`](#delete-roots). Off unless a team lists some.
+  - **`git rm -r`** without `-f` or `--force` is not treated as a delete: it removes only tracked, unmodified files, which git can restore. `git rm -rf` is still blocked, since the force flag discards uncommitted edits.
   - Each piece of a compound command is checked, so `cd x && rm -r y` is caught.
   - Text that only mentions a folder delete, such as `grep "rm -rf" docs/`, is blocked too. This is on purpose: it fails safe.
 
@@ -87,6 +89,22 @@ kind = 'block'
 pattern = '(^|\s)npm\s+(install|i|ci)(\s|$)'
 reason = 'npm installs (this team uses yarn)'
 ```
+
+### Delete roots
+
+A team can name folders where folder deletes are allowed, such as its own scratch folder or a build output folder inside a project:
+
+```toml
+[guard]
+delete_roots = ['/srv/scratch/acme', '/home/alex/code/acme-web/out']
+```
+
+- A delete passes only if **every** target is a root or inside one. One target outside makes the whole command blocked.
+- Relative targets are resolved against the session's working folder, so `rm -rf out` passes in `acme-web/` with the root above. Without a working folder from Claude Code, relative targets are blocked.
+- Symlinks are followed: a link inside a root that points outside it is blocked.
+- Variables, `~` and `..` never pass. A wildcard may only appear below the root, so `rm -rf out/*` passes and `rm -rf /srv/*` doesn't.
+- `ats prepare` refuses a root that isn't absolute, is written with variables, `~`, wildcards or `..`, is fewer than two levels deep (`/`, `/srv`), or holds the home folder, the team folder or one of its projects. A root inside a project is fine.
+- Matching compares paths as written, so on a case-sensitive file system, list a folder with its exact case.
 
 A rule has these fields:
 

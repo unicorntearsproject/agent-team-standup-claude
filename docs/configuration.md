@@ -108,7 +108,7 @@ How the team manages infrastructure. The infra rules and the Infra role read it.
 
 ## [guard]
 
-`packs`, `where` and `[[guard.rules]]`: see [Safety guard](guard.md#changing-it-for-a-team).
+`packs`, `where`, `delete_roots` and `[[guard.rules]]`: see [Safety guard](guard.md#changing-it-for-a-team). `delete_roots` (default: none) lists absolute folders where folder deletes are allowed; see [delete roots](guard.md#delete-roots).
 
 ## [people.\<id\>]
 

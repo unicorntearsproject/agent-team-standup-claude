@@ -13,11 +13,18 @@
  * Matching is case-insensitive, on the whole command text, so `bash -c '...'`, `/bin/rm`
  * and compound commands are caught too.
  */
-import { deletesFolder } from './folders.ts';
+import { type DeleteContext, deletesFolder } from './folders.ts';
 import type { CompiledPolicy, GuardInput, GuardResult } from './types.ts';
 
-const FOLDER_DELETE =
-  'deleting folders (only your own temp files under a temp folder may be removed this way)';
+function folderDelete(roots: string[]): string {
+  const where = roots.length > 0 ? `, or under ${roots.join(', ')} (the team's delete roots),` : '';
+  return `deleting folders (only your own temp files under a temp folder${where} may be removed this way)`;
+}
+
+/** What the hook knows about its environment, for the folder-delete check. */
+export interface GuardEnv {
+  tmpdir?: string;
+}
 
 /** Anything that chains or substitutes commands: `&&`, `||`, `;`, `|`, a lone `&`, `$(`, backticks. */
 const NOT_ALONE = /&&|\|\||;|\||(^|\s)&(\s|$)|\$\(|`/;
@@ -81,7 +88,11 @@ function checkPrompted(command: string, description: string, policy: CompiledPol
  * returned reason is the whole message: for `block` it goes to the agent on stderr, for
  * `ask` it is shown to the person in the approval prompt.
  */
-export function evaluate(input: GuardInput, policy: CompiledPolicy): GuardResult {
+export function evaluate(
+  input: GuardInput,
+  policy: CompiledPolicy,
+  env: GuardEnv = {},
+): GuardResult {
   const command = input.tool_input?.command;
   if (typeof command !== 'string' || command === '') return OK;
   const tool = typeof input.tool_name === 'string' ? input.tool_name : 'Bash';
@@ -91,7 +102,11 @@ export function evaluate(input: GuardInput, policy: CompiledPolicy): GuardResult
   for (const rule of policy.rules) {
     if (rule.kind === 'block' && matches(rule.pattern, command)) return block(rule.reason);
   }
-  if (deletesFolder(command.toLowerCase())) return block(FOLDER_DELETE);
+  const roots = policy.delete_roots ?? [];
+  const ctx: DeleteContext = { roots };
+  if (typeof input.cwd === 'string') ctx.cwd = input.cwd;
+  if (env.tmpdir) ctx.tmpdir = env.tmpdir;
+  if (deletesFolder(command, ctx)) return block(folderDelete(roots));
   if (!powershell) {
     const sentBack = checkPrompted(command, description, policy);
     if (sentBack) return sentBack;

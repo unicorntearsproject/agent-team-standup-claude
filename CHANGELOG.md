@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Guard: `[guard] delete_roots` lets a team name absolute folders where folder deletes are allowed, besides temp folders. Every target must resolve, symlinks followed, inside a root; `ats prepare` refuses roots that are too broad or hold the home folder, the team or a project. Off by default.
+- Guard: a quoted variable set from `mktemp -d` in a temp folder by the same command, as in `d=$(mktemp -d); trap 'rm -rf "$d"' EXIT`, may be deleted.
+
+### Changed
+
+- Guard: `git rm -r` without a force flag is no longer blocked as a folder delete; `git rm -rf` still is.
+
+### Fixed
+
+- A configuration error printed a stack trace that buried the list of problems. Configuration and usage errors now print only their message; an unexpected error's stack is logged at debug level.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

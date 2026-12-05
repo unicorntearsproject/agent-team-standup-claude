@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { teamRoles } from '../src/catalog.ts';
 import { findTeamRoot, loadTeam } from '../src/config/load.ts';
-import { ConfigError } from '../src/errors.ts';
+import { ConfigError, errorReport, UsageError } from '../src/errors.ts';
 import { exampleTeam, MINIMAL, teamWith } from './helpers.ts';
 
 test('a minimal team gets the defaults and only the Strategist', () => {
@@ -84,4 +84,16 @@ test('findTeamRoot walks up from inside a role folder', () => {
   const inner = join(root, 'roles', 'code');
   mkdirSync(inner, { recursive: true });
   assert.equal(findTeamRoot(inner), root);
+});
+
+// Regression: a config error printed a stack trace that buried the list of problems.
+test('the CLI reports config and usage errors without a stack trace', () => {
+  const config = errorReport(new ConfigError('team.toml', ['a', 'b']));
+  assert.deepEqual(config.lines, ['team.toml:\n  - a\n  - b']);
+  assert.equal(config.debug, undefined);
+  assert.equal(config.code, 1);
+  assert.equal(errorReport(new UsageError('bad')).code, 64);
+  const bug = errorReport(new Error('boom'));
+  assert.deepEqual(bug.lines, ['boom']);
+  assert.match(bug.debug ?? '', /Error: boom\n\s+at /);
 });

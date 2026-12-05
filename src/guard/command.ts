@@ -13,7 +13,7 @@
 import { UsageError } from '../errors.ts';
 import { log, out } from '../log.ts';
 import { loadCompiledPolicy } from './compiled.ts';
-import { evaluate, type HookResponse, hookResponse } from './evaluate.ts';
+import { evaluate, type GuardEnv, type HookResponse, hookResponse } from './evaluate.ts';
 import type { CompiledPolicy, GuardInput } from './types.ts';
 
 const USAGE = `Usage: ats guard [--policy <compiled-policy.json>]
@@ -48,7 +48,11 @@ async function policyFor(file: string | undefined): Promise<CompiledPolicy> {
  * The hook without process I/O: takes the arguments and stdin text, returns what to write
  * and the exit code. Never throws.
  */
-export async function guardHook(args: string[], stdin: string): Promise<HookResponse> {
+export async function guardHook(
+  args: string[],
+  stdin: string,
+  env: GuardEnv = process.env.TMPDIR ? { tmpdir: process.env.TMPDIR } : {},
+): Promise<HookResponse> {
   let policy: CompiledPolicy;
   try {
     policy = await policyFor(policyArg(args));
@@ -63,7 +67,7 @@ export async function guardHook(args: string[], stdin: string): Promise<HookResp
     return { code: 0, stdout: '', stderr: '' };
   }
   if (typeof input !== 'object' || input === null) return { code: 0, stdout: '', stderr: '' };
-  return hookResponse(evaluate(input as GuardInput, policy));
+  return hookResponse(evaluate(input as GuardInput, policy, env));
 }
 
 async function readStdin(): Promise<string> {

@@ -200,7 +200,12 @@ export function readSections(reader: Reader, root: string, merged: Table): TeamC
     'done_stage',
     'aws',
   ]);
-  reader.known(reader.table(merged.guard, 'guard'), 'guard', ['packs', 'where', 'rules']);
+  reader.known(reader.table(merged.guard, 'guard'), 'guard', [
+    'packs',
+    'where',
+    'rules',
+    'delete_roots',
+  ]);
   return {
     root,
     team: {

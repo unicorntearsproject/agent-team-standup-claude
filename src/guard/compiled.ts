@@ -51,6 +51,8 @@ export function checkCompiledPolicy(data: unknown, source: string): CompiledPoli
     where: textList(data.where, 'where', problems),
     undo: text(data.undo, 'undo', problems),
     deny: textList(data.deny, 'deny', problems),
+    delete_roots:
+      data.delete_roots === undefined ? [] : textList(data.delete_roots, 'delete_roots', problems),
     rules,
   };
   if (policy.where.length === 0) problems.push('where must name at least one place');

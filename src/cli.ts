@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 /**
  * Entry point of the `ats` command line. Dispatches to one module per command and turns
- * thrown `UsageError`s into a usage message with exit code 64; any other error is logged
- * and exits 1. Each command module exports `run(args): Promise<number>` (its exit code).
+ * thrown errors into messages (see `errorReport`): usage errors exit 64, others exit 1. Each command module exports `run(args): Promise<number>` (its exit code).
  */
 import { commands } from './commands.ts';
-import { UsageError } from './errors.ts';
+import { errorReport, UsageError } from './errors.ts';
 import { log, out } from './log.ts';
 import { VERSION } from './version.ts';
 
@@ -38,13 +37,9 @@ main(process.argv.slice(2)).then(
     process.exitCode = code;
   },
   (error: unknown) => {
-    if (error instanceof UsageError) {
-      log.error(error.message);
-      log.error('Run `ats --help` for usage.');
-      process.exitCode = 64;
-      return;
-    }
-    log.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
-    process.exitCode = 1;
+    const report = errorReport(error);
+    for (const line of report.lines) log.error(line);
+    if (report.debug) log.debug(report.debug);
+    process.exitCode = report.code;
   },
 );

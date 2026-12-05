@@ -1,6 +1,6 @@
 {
   "name": "agent-team-standup",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Stand up a team of Claude Code agents: roles, team rules, a safety guard, a shared wiki hub and an in-flight board.",
   "license": "MIT",
   "author": "Unicorn Tears Project",

@@ -39,7 +39,7 @@ export function planFiles(
   only?: string[],
 ): { files: GeneratedFile[]; roles: TeamRole[] } {
   const roles = teamRoles(config);
-  const policy = compilePolicy(config.guard);
+  const policy = compilePolicy(config.guard, [config.root, ...config.projects.map((p) => p.path)]);
   const permissions = settingsPermissions(policy);
   const rolesRoot = join(config.root, ROLES_DIR);
   const contextFor = (dir: string) =>
