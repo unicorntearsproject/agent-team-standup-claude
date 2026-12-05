@@ -8,6 +8,7 @@
  */
 import { type TeamRole, teamRoles } from '../catalog.ts';
 import type { TeamConfig } from '../config/types.ts';
+import { ASKING_ROLE } from '../generate/settings.ts';
 import { expandedBrief } from './brief.ts';
 import { lookupClaim, recordClaim } from './registry.ts';
 
@@ -92,6 +93,18 @@ export function tabPrompt(config: TeamConfig, input: HookInput): HookOutput | un
     role.session,
     `You are ${role.session}. Your role brief:\n\n${brief}`,
   );
+}
+
+/**
+ * PreToolUse on the question tool in the tab layout: the refusal message for a tab that
+ * claimed a role other than the Strategist, or undefined to allow. A tab with no role yet is
+ * the owner's own session, so it may ask.
+ */
+export function tabAsk(config: TeamConfig, input: HookInput): string | undefined {
+  const claim = input.session_id ? lookupClaim(config.root, input.session_id) : undefined;
+  if (!claim || claim.role === ASKING_ROLE) return undefined;
+  const strategist = find(teamRoles(config), ASKING_ROLE)?.session ?? 'the Strategist';
+  return `Only ${strategist} asks the owner questions. Send yours to ${strategist} with SendMessage: first line tagged [QUESTION] or [REQUEST], with your recommendation. Then carry on with independent work, or stop and wait for the reply.`;
 }
 
 const COMMIT = /(^|[^a-z])git(\s+-[a-z]+(\s+[^\s-]\S*)?)*\s+commit(\s|$)/i;

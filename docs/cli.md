@@ -18,7 +18,7 @@ In a team folder, run it as `yarn ats <command>`. Every command takes `--help`. 
 | `ats board check\|render\|publish` | The in-flight board: validate it, render it to HTML, or publish it. See [In-flight board](board.md). |
 | `ats secret-scan PATH…` | Finds secrets in files before they're shared. Exit 0 clean, 1 found, 2 error. |
 | `ats guard [--policy FILE]` | The safety guard hook. Claude Code runs it before every shell command. See [Safety guard](guard.md). |
-| `ats hook …` | The session hooks Claude Code runs: session names, briefs, hub sync. Generated into each role's settings; not run by hand. |
+| `ats hook …` | The session hooks Claude Code runs: session names, briefs, hub sync, and the tab layout's question-tool gate. Generated into each role's settings; not run by hand. |
 
 ## Exit codes
 

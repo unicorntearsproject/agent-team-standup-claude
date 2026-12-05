@@ -4,11 +4,12 @@
  * - `session-start --role <id>`: names the session for its role; syncs the hub.
  * - `session-start --tabs`: the VS Code tab layout; gives a claimed tab its name back.
  * - `prompt`: the tab layout's `/role <id>` claim.
+ * - `ask`: the tab layout's question-tool gate; exits 2 for any role but the Strategist.
  * - `post-tool`: syncs the hub after a command that made a git commit.
  *
  * A hook must never break a session: any unexpected error is logged as a warning and the
- * hook exits 0 with no output. The one deliberate exception is a failed hub sync after a
- * commit, which exits 2 so the agent sees the message and reports it.
+ * hook exits 0 with no output. The deliberate exceptions exit 2 so the agent sees the
+ * message: a failed hub sync after a commit, and a refused question.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +22,7 @@ import {
   type HookInput,
   madeCommit,
   roleSessionStart,
+  tabAsk,
   tabPrompt,
   tabSessionStart,
 } from './events.ts';
@@ -70,6 +72,12 @@ async function handle(
   if (event === 'prompt') {
     emit(tabPrompt(config, input));
     return 0;
+  }
+  if (event === 'ask') {
+    const refusal = tabAsk(config, input);
+    if (!refusal) return 0;
+    process.stderr.write(`${refusal}\n`);
+    return 2;
   }
   if (event === 'post-tool') {
     if (!madeCommit(input.tool_input?.command ?? '')) return 0;

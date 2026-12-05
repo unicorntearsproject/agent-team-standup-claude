@@ -2,7 +2,7 @@
 
 - **Owner:** Unicorn Tears Project
 - **Status:** Maintained
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-05
 
 Dated decisions, newest last. Each entry says who decided it: the owner or an agent. Decisions that shape the architecture get an [ADR](../adr/).
 
@@ -33,3 +33,4 @@ Dated decisions, newest last. Each entry says who decided it: the owner or an ag
 | 2026-12-04 | An Infra role on opus/medium, suggested by default, is the only role that runs plans and applies. The infra rules follow the owner's standard infrastructure methodology, made anonymous and generic; the AWS-specific cost lists sit under their own heading. | owner (role, model), agent (design) |
 | 2026-12-04 | First release, v0.1.0: tagged and published as a GitHub release, with the package tarball attached. npm publish waits only on an npm login. The README images load from GitHub, so the npm package leaves them out. The owner confirmed seeded sessions and restored tabs work in VS Code. | owner (go), agent (prep) |
 | 2026-12-04 | Guard `delete_roots` (opt-in, per team), `git rm -r` without force as a non-delete, and `mktemp -d` variables, requested by a team Strategist to stop routine folder-delete stops. Guardrails beyond the request: symlinks followed, roots refused if too broad or holding home, the team or a project, and `git rm -rf` still blocked. The compiled policy field is optional, so the format stays 1 and upgrades never lock a team out. Version 0.2.0; tagging waits on the owner. | agent |
+| 2026-12-05 | Only the Strategist asks the owner questions. The question tool is denied in every other role's settings and refused by a hook in the shared tab settings (an unclaimed tab may ask). Other roles route questions and permission requests to the Strategist; an approval it relays must quote the owner, and it never approves a destructive action itself. Claude Code's own permission prompts are unchanged: they stay in the role's session as the safety net. | owner (requirement), agent (design) |

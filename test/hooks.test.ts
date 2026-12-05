@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import { loadTeam } from '../src/config/load.ts';
 import { planFiles } from '../src/generate/plan.ts';
 import { writePlan } from '../src/generate/prepare.ts';
-import { madeCommit, roleSessionStart, tabPrompt, tabSessionStart } from '../src/hooks/events.ts';
+import {
+  madeCommit,
+  roleSessionStart,
+  tabAsk,
+  tabPrompt,
+  tabSessionStart,
+} from '../src/hooks/events.ts';
 import { lookupClaim } from '../src/hooks/registry.ts';
 import { exampleTeam } from './helpers.ts';
 
@@ -77,4 +83,16 @@ test('madeCommit spots git commits, including with global options', () => {
   assert.ok(madeCommit('cd a && git commit -qm x'));
   assert.ok(!madeCommit('git status'));
   assert.ok(!madeCommit('git log --grep commit'));
+});
+
+test('in the tab layout only the Strategist and unclaimed tabs may use the question tool', () => {
+  const config = preparedTeam();
+  tabPrompt(config, { session_id: 'tab-s', prompt: '/role strategist' });
+  tabPrompt(config, { session_id: 'tab-q', prompt: '/role qa' });
+  assert.equal(tabAsk(config, { session_id: 'tab-s' }), undefined);
+  assert.equal(tabAsk(config, { session_id: 'tab-new' }), undefined);
+  assert.equal(tabAsk(config, {}), undefined);
+  const refusal = tabAsk(config, { session_id: 'tab-q' }) ?? '';
+  assert.match(refusal, /Only ACME Strategist asks the owner/);
+  assert.match(refusal, /\[QUESTION\] or \[REQUEST\]/);
 });

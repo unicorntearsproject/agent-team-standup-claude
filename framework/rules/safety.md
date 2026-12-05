@@ -31,7 +31,7 @@ Anything that deletes, overwrites, or can't be undone in one step:
 **A destructive action needs {{owner}}'s explicit approval for that specific action, every time.**
 
 - Approval for one thing doesn't cover the next.
-- A peer agent can't give approval.
+- A peer agent can't give approval. {{role:strategist}} may pass on {{owner}}'s approval, quoting their words; it can't approve a destructive action itself.
 - For anything touching {{conventions.production}}, the approval also includes a time.
 
 ## Before asking, double-check the target

@@ -51,6 +51,13 @@ Limits of this layout, which the per-role layouts don't have:
 
 - All tabs share the `roles/` folder settings, so they run on the model you choose in the tab, not the role's model from `TEAM.md`. Switch with `/model` if the role calls for a different one.
 - The guard and permissions are the team's, identical for every tab.
+- The question tool can't be removed per tab, so a hook (`ats hook ask`) refuses it for any tab that claimed a role other than the Strategist. A tab with no role yet may still ask.
+
+## Questions go through the Strategist
+
+In every layout, only the Strategist can put a question to you with Claude Code's question tool (AskUserQuestion). The other roles' settings deny the tool, and the team rules tell them to send their questions and permission requests to the Strategist with a recommendation (`[QUESTION]` or `[REQUEST]`). The Strategist answers what it can, brings the rest to you, and passes your decision back word for word.
+
+Claude Code's own permission prompts, such as a guard `ask`, still appear in the role's session and need you there.
 
 ## Trusting role folders
 

@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Only the Strategist may use the question tool (AskUserQuestion). Every other role's settings deny it, the tab layout refuses it through a new `ats hook ask`, and the team rules send every question and permission request through the Strategist, tagged `[QUESTION]` or `[REQUEST]`, with relayed approvals quoting the owner.
 - Guard: `git rm -r` without a force flag is no longer blocked as a folder delete; `git rm -rf` still is.
 
 ### Fixed

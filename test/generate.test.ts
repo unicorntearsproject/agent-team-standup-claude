@@ -108,6 +108,23 @@ test('the tab layout settings carry the /role hooks and no model', () => {
   assert.match(root.hooks.SessionStart[0].hooks[0].command, / hook session-start --tabs /);
 });
 
+test('only the Strategist keeps the question tool', () => {
+  const { files } = planFiles(loadTeam(exampleTeam()));
+  const deny = (path: string): string[] =>
+    JSON.parse(files.find((f) => f.path === path)?.content ?? '{}').permissions.deny;
+  assert.ok(!deny('roles/strategist/.claude/settings.json').includes('AskUserQuestion'));
+  for (const role of ['code', 'qa', 'infra'])
+    assert.ok(deny(`roles/${role}/.claude/settings.json`).includes('AskUserQuestion'), role);
+  const tabs = JSON.parse(
+    files.find((f) => f.path === 'roles/.claude/settings.json')?.content ?? '{}',
+  );
+  assert.ok(!tabs.permissions.deny.includes('AskUserQuestion'), 'tabs decide per role');
+  const gate = tabs.hooks.PreToolUse.find(
+    (h: { matcher: string }) => h.matcher === 'AskUserQuestion',
+  );
+  assert.match(gate.hooks[0].command, / hook ask --team "/);
+});
+
 test('a role is told about the projects and imports exactly its rules', () => {
   const { files } = planFiles(loadTeam(exampleTeam()));
   const qa = files.find((f) => f.path === 'roles/qa/CLAUDE.md')?.content ?? '';

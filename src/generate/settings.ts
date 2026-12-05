@@ -7,6 +7,9 @@
  * - The roles root (`roles/.claude/settings.json`) serves the VS Code "tab per role" layout:
  *   the same guard and permissions, plus the `/role` hooks, but no model, since every tab
  *   shares it.
+ * - Only the Strategist may use the question tool (AskUserQuestion). Role folders deny it
+ *   outright; the shared tab settings refuse it through `ats hook ask` for any tab that
+ *   claimed another role.
  *
  * Hook commands call the framework's built CLI with absolute, double-quoted paths.
  * Settings keys verified against https://code.claude.com/docs/en/settings-reference.md
@@ -16,6 +19,10 @@ import { join } from 'node:path';
 import type { TeamRole } from '../catalog.ts';
 import type { TeamConfig } from '../config/types.ts';
 import { CLI_ENTRY, STATE_DIR } from '../paths.ts';
+
+/** The one role that may prompt the owner with the question tool; the rest go through it. */
+export const ASKING_ROLE = 'strategist';
+const QUESTION_TOOL = 'AskUserQuestion';
 
 export interface Permissions {
   ask: string[];
@@ -89,10 +96,12 @@ export function roleSettings(
       },
     ];
   }
+  // A bare tool name in `deny` removes the tool from the session entirely.
+  const deny = role.id === ASKING_ROLE ? permissions.deny : [...permissions.deny, QUESTION_TOOL];
   return {
     model: role.model,
     effortLevel: role.effort,
-    ...baseSettings(config, permissions),
+    ...baseSettings(config, { ...permissions, deny }),
     hooks,
   };
 }
@@ -103,7 +112,11 @@ export function rootSettings(
   permissions: Permissions,
 ): Record<string, unknown> {
   const hooks: Record<string, unknown[]> = {
-    PreToolUse: [guardHook(config)],
+    PreToolUse: [
+      guardHook(config),
+      // Tabs share these settings, so the question tool is refused per claimed role.
+      { matcher: QUESTION_TOOL, hooks: [command(hookCommand(config, 'hook', 'ask'), 10)] },
+    ],
     SessionStart: [
       {
         matcher: 'startup|resume|clear|compact',
