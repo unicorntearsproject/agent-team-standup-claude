@@ -30,7 +30,7 @@ export function withTeamDefaults(args: string[], root: string | undefined): stri
   add('--done', config.board.done_stage);
   if (rest[0] === 'publish' && config.board.aws) {
     const aws = config.board.aws;
-    add('--bucket', aws.bucket);
+    add('--bucket', aws.bucket || undefined);
     add('--prefix', aws.prefix);
     add('--profile', aws.profile);
     add('--region', aws.region);

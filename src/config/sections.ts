@@ -124,7 +124,12 @@ function board(reader: Reader, raw: Table): TeamConfig['board'] {
     result.aws = {
       profile: reader.string(aws, 'profile', 'board.aws'),
       region: reader.string(aws, 'region', 'board.aws'),
-      bucket: reader.string(aws, 'bucket', 'board.aws'),
+      // The bucket exists only after the board module is deployed, so until hosting is
+      // switched to "aws" it may be empty (ats init writes it that way).
+      bucket:
+        result.hosting === 'aws'
+          ? reader.string(aws, 'bucket', 'board.aws')
+          : (reader.optionalString(aws, 'bucket', 'board.aws') ?? ''),
       prefix: reader.string(aws, 'prefix', 'board.aws', 'in-flight'),
     };
     const distribution = reader.optionalString(aws, 'distribution', 'board.aws');

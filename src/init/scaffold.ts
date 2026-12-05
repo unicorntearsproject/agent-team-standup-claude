@@ -51,7 +51,9 @@ export function teamToml(answers: Answers): string {
   lines.push(
     '[board]',
     `enabled = ${answers.board.enabled}`,
-    `hosting = ${q(answers.board.hosting)}`,
+    // The AWS board can't be used until its module is deployed and the bucket is known,
+    // so a new team starts on the wiki board with the AWS settings ready to switch on.
+    `hosting = "wiki"${answers.board.aws ? '            # "aws" once the board module is deployed (docs/board.md)' : ''}`,
   );
   if (answers.board.aws) {
     lines.push(
@@ -61,7 +63,7 @@ export function teamToml(answers: Answers): string {
       `region = ${q(answers.board.aws.region)}`,
     );
     lines.push(
-      'bucket = ""                # from the board module\'s outputs, after it is deployed',
+      'bucket = ""                # from the board module\'s outputs; then set hosting = "aws"',
     );
     lines.push('# distribution = ""        # optional, also from the outputs');
   }

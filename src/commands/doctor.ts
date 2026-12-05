@@ -110,6 +110,12 @@ export function teamChecks(config: TeamConfig): Check[] {
   if (config.hub.enabled && !existsSync(join(config.root, config.hub.dir, '.git'))) {
     checks.push({ status: 'WARN', text: `the hub is on but not checked out: run ats hub clone` });
   }
+  if (config.board.enabled && config.board.hosting === 'wiki' && config.board.aws) {
+    checks.push({
+      status: 'WARN',
+      text: 'the AWS board is set up but not on: deploy modules/inflight-board, then set board.aws.bucket and board.hosting = "aws"',
+    });
+  }
   const ignore = existsSync(join(config.root, '.gitignore'))
     ? readFileSync(join(config.root, '.gitignore'), 'utf8')
     : '';

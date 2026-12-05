@@ -20,3 +20,7 @@ All notable changes to this project are documented here. The format follows
 - `ats start`, `ats open` and `ats doctor`: start a role in the terminal, open roles in VS Code, and check a team's setup.
 - CI on Node 22, 24 and 26: typecheck, lint, tests and build.
 - Docs: getting started, setup for agents, front-ends, the `team.toml` reference and the CLI reference.
+
+### Fixed
+
+- A team set up with AWS board hosting failed `ats prepare` with "board.aws.bucket must be a non-empty string", because the bucket only exists after the board module is deployed. `ats init` now starts such a team on the wiki board with the AWS settings ready, `ats doctor` says how to switch, and the bucket is required only once `hosting = "aws"`.

@@ -83,6 +83,14 @@ The `ecs` adapter runs `aws ecs describe-services` for each target, takes the PR
 | Publishing | Sync the hub. | `ats board publish`, from a person's machine or from CI through the optional GitHub OIDC role. |
 | Cost | None. | About $0.00 to $0.05 a month *(estimate)*; about $6 a month with WAF until 2027-01-31 *(estimate)*. The module README has the table. |
 
+### Switching on AWS hosting
+
+When you choose AWS hosting, `ats init` checks your AWS access and writes a `[board.aws]` table with your profile and region. It leaves `hosting = "wiki"`, because the bucket doesn't exist until the module is deployed. Until then, `ats doctor` reminds you. After deploying:
+
+1. Copy the bucket name (and the distribution id, if you want invalidations) from the module's outputs into `[board.aws]` in `team.toml`.
+2. Set `hosting = "aws"` under `[board]`.
+3. Run `yarn ats prepare`.
+
 Why AWS hosting is built this way, and what was rejected: [ADR 0005](adr/0005-in-flight-board-hosting.md).
 
 ## Publishing on a schedule

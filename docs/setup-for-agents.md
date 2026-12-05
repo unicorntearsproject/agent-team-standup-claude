@@ -73,7 +73,7 @@ Init checks the answers and lists every problem at once. Fix them and run it aga
 ## 6. Finish
 
 - If they chose the hub with a repository: `cd <team-folder> && yarn ats hub clone`.
-- If they chose the AWS board: walk them through [deploying the board module](board.md). It creates billed (if tiny) resources in their account, so they approve that step themselves.
+- If they chose the AWS board: the team starts on the wiki board. Walk them through [deploying the board module](board.md), then [switch on AWS hosting](board.md#switching-on-aws-hosting). The module creates billed (if tiny) resources in their account, so they approve that step themselves.
 - Run `yarn ats doctor` and fix what it reports.
 - Tell them how to start, for their front-end ([Front-ends](front-ends.md)). The usual first step is `yarn ats start strategist`.
 - Delete the answers file.

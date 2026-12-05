@@ -92,7 +92,7 @@ The in-flight board. Details and the AWS option: [In-flight board](board.md).
 | `stages` | `["proposed", "local", "dev", "staging", "production", "parked"]` | The board's columns. |
 | `done_stage` | `"production"` | The stage that means done. Must be one of `stages`. |
 
-`[board.aws]` takes `profile`, `region`, `bucket` (required), `prefix` (default `in-flight`), and optionally `distribution` and `url`, from the board module's outputs.
+`[board.aws]` takes `profile`, `region`, `bucket`, `prefix` (default `in-flight`), and optionally `distribution` and `url`, from the board module's outputs. `bucket` may be empty until `hosting = "aws"`: see [switching on AWS hosting](board.md#switching-on-aws-hosting).
 
 ## [guard]
 

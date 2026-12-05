@@ -83,7 +83,7 @@ async function askBoard(prompter: Prompter, runAws: AwsRunner): Promise<Answers[
     return { enabled: true, hosting: 'wiki' };
   }
   out(
-    `  AWS account ${check.account}: ready. Deploy the board module afterwards (see docs/board.md).`,
+    `  AWS account ${check.account}: ready. The team starts on the wiki board; deploy the board module, then switch to AWS hosting (docs/board.md).`,
   );
   return { enabled: true, hosting: 'aws', aws: { profile, region } };
 }

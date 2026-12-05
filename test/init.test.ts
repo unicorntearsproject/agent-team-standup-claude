@@ -4,8 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { teamRoles } from '../src/catalog.ts';
+import { teamChecks } from '../src/commands/doctor.ts';
 import { loadTeam } from '../src/config/load.ts';
 import { ConfigError, UsageError } from '../src/errors.ts';
+import { planFiles } from '../src/generate/plan.ts';
+import { writePlan } from '../src/generate/prepare.ts';
 import { checkAnswers, defaultPrefix } from '../src/init/answers.ts';
 import { checkAws, principalArn } from '../src/init/aws-check.ts';
 import { frameworkSpec } from '../src/init/command.ts';
@@ -78,10 +81,30 @@ test('a scaffolded team loads and prepares, and nothing is overwritten', () => {
   assert.match(readFileSync(join(root, '.gitignore'), 'utf8'), /^roles\/$/m);
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.dependencies['agent-team-standup'], 'link:../framework');
-  // The AWS board needs its bucket filled in after deploying the module, so set one to load.
-  const toml = readFileSync(join(root, 'team.toml'), 'utf8').replace('bucket = ""', 'bucket = "b"');
-  writeFileSync(join(root, 'team.toml'), toml);
+  // Regression: AWS answers used to give a team.toml that failed to load (no bucket yet).
   const config = loadTeam(root);
+  writePlan(root, planFiles(config).files);
+  assert.equal(
+    config.board.hosting,
+    'wiki',
+    'starts on the wiki board until the module is deployed',
+  );
+  assert.deepEqual(config.board.aws && [config.board.aws.profile, config.board.aws.bucket], [
+    'acme',
+    '',
+  ]);
+  assert.ok(
+    teamChecks(config).some(
+      (c) => c.status === 'WARN' && /AWS board is set up but not on/.test(c.text),
+    ),
+  );
+  // Switched on without a bucket, it is still an error.
+  const toml = readFileSync(join(root, 'team.toml'), 'utf8').replace(
+    'hosting = "wiki"',
+    'hosting = "aws"',
+  );
+  writeFileSync(join(root, 'team.toml'), toml);
+  assert.throws(() => loadTeam(root), /board\.aws\.bucket must be a non-empty string/);
   assert.equal(config.team.prefix, 'AW');
   assert.deepEqual(config.guard.packs, ['core', 'git', 'stripe']);
   assert.deepEqual(
