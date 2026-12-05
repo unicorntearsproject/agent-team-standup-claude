@@ -53,4 +53,11 @@ The first time Claude Code opens a role folder, it asks whether you trust it. Sa
 
 - Change the team only in `team.toml` and `overrides/`, then run `yarn ats prepare`. Never edit files under `roles/`: they are regenerated. See [Configuration](configuration.md).
 - `yarn ats doctor` checks the tools, the projects, and whether `roles/` is up to date, and says how to fix each problem.
+- To upgrade the framework, give Yarn the full spec (plain `yarn up agent-team-standup` can't re-resolve a GitHub dependency), then regenerate:
+
+  ```sh
+  yarn up "agent-team-standup@github:unicorntearsproject/agent-team-standup-claude#main"
+  yarn ats prepare
+  ```
+
 - Commit `team.toml`, `overrides/`, `notes/`, `package.json` and `yarn.lock`. `roles/`, `.ats/` and `hub/` are ignored.
