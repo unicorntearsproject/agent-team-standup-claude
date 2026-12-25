@@ -125,6 +125,16 @@ test('only the Strategist keeps the question tool', () => {
   assert.match(gate.hooks[0].command, / hook ask --team "/);
 });
 
+test('the team root works as the tab folder too', () => {
+  const { files } = planFiles(loadTeam(exampleTeam()));
+  const file = (path: string) => files.find((f) => f.path === path)?.content;
+  assert.equal(file('.claude/settings.json'), file('roles/.claude/settings.json'));
+  assert.match(file('.claude/CLAUDE.md') ?? '', /^@\.\.\/roles\/CLAUDE\.md$/m);
+  assert.match(file('.claude/commands/role.md') ?? '', /`roles\/\$ARGUMENTS\/CLAUDE\.md`/);
+  assert.match(file('roles/.claude/commands/role.md') ?? '', /`\.\/\$ARGUMENTS\/CLAUDE\.md`/);
+  assert.ok(files.some((f) => f.path === '.claude/agents/coder.md'));
+});
+
 test('a role is told about the projects and imports exactly its rules', () => {
   const { files } = planFiles(loadTeam(exampleTeam()));
   const qa = files.find((f) => f.path === 'roles/qa/CLAUDE.md')?.content ?? '';

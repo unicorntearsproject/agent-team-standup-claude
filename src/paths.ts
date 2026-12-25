@@ -20,4 +20,6 @@ export const CLI_ENTRY = join(PACKAGE_ROOT, 'dist', 'cli.js');
 export const TEAM_FILE = 'team.toml';
 export const ROLES_DIR = 'roles';
 export const STATE_DIR = '.ats';
+/** The team root's own Claude folder, generated so a session opened at the root works. */
+export const ROOT_CLAUDE_DIR = '.claude';
 export const OVERRIDES_DIR = 'overrides';

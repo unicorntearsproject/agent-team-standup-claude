@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The team folder itself works as the VS Code tab folder. `ats prepare` generates its `.claude/` (settings, team rules, `/role`, sub-agents) and never overwrites a file there that it didn't write. `ats open` opens the team folder, `ats seed-sessions` seeds there, and each claim records its folder so `--fix-models` resumes sessions made in `roles/` where they are. `ats doctor` warns when `.gitignore` doesn't list `/.claude/`; new teams get it.
 - One folder per product: the recommended layout now puts the project repositories inside the team folder. `ats init` adds each project inside the team folder to its `.gitignore`, and interactive init suggests the repositories it finds inside the team folder first.
 - Only the Strategist may use the question tool (AskUserQuestion). Every other role's settings deny it, the tab layout refuses it through a new `ats hook ask`, and the team rules send every question and permission request through the Strategist, tagged `[QUESTION]` or `[REQUEST]`, with relayed approvals quoting the owner.
 - Guard: `git rm -r` without a force flag is no longer blocked as a folder delete; `git rm -rf` still is.

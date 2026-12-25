@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { planFiles } from '../generate/plan.ts';
 import { writePlan } from '../generate/prepare.ts';
-import { out } from '../log.ts';
+import { log, out } from '../log.ts';
 import { loadTeamFrom } from './team-arg.ts';
 
 export async function run(args: string[]): Promise<number> {
@@ -46,5 +46,7 @@ export async function run(args: string[]): Promise<number> {
   out(
     `prepared ${prepared.join(', ')}: ${result.written.length} file(s) written, ${result.unchanged.length} unchanged`,
   );
+  for (const path of result.skipped)
+    log.warn(`${path} was not written by ats, so it was left alone; move it aside to get ours`);
   return 0;
 }

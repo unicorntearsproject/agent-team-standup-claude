@@ -3,14 +3,16 @@
  * `ats seed-sessions --fix-models [role…]`: put every role in the session list of `roles/`,
  * already named, for the VS Code tab layout, on the model and effort chosen for that role.
  *
- * Seeding runs one short headless turn per role without a session, in `roles/`:
+ * Seeding runs one short headless turn per role without a session, at the team root (the
+ * folder you open in VS Code):
  * `claude -p "/role <id>" --session-id <uuid> --name <session name> --model … --effort …`.
  * A session keeps the model and effort of its turns, so seeding always uses the role's own
  * (TEAM.md); there is deliberately no override. The kit picks the session ID and records the
  * claim in `.ats/sessions.json` only after the run succeeds.
  *
  * `--fix-models` repairs sessions that ran on the wrong model: it resumes each claimed
- * session for one short turn on its role's model and effort, which become its latest.
+ * session, in the folder it runs in, for one short turn on its role's model and effort,
+ * which become its latest.
  *
  * Every run is a billed model turn, so none of this runs by itself; it prints what it spent.
  */
@@ -23,9 +25,8 @@ import type { TeamConfig } from '../config/types.ts';
 import { UsageError } from '../errors.ts';
 import { planFiles } from '../generate/plan.ts';
 import { writePlan } from '../generate/prepare.ts';
-import { readRegistry, recordClaim } from '../hooks/registry.ts';
+import { claimFolder, readRegistry, recordClaim } from '../hooks/registry.ts';
 import { log, out } from '../log.ts';
-import { ROLES_DIR } from '../paths.ts';
 import { loadTeamFrom } from './team-arg.ts';
 
 /** Turns allowed per seeding run: enough for the reply, or a read of the brief file. */
@@ -98,14 +99,14 @@ export function rolesToSeed(config: TeamConfig, force: boolean): TeamRole[] {
 export function sessionsToFix(
   config: TeamConfig,
   only: string[],
-): { id: string; role: TeamRole }[] {
+): { id: string; role: TeamRole; folder: string }[] {
   const roles = new Map(teamRoles(config).map((role) => [role.id, role]));
   const unknown = only.filter((id) => !roles.has(id));
   if (unknown.length > 0) throw new UsageError(`not on this team: ${unknown.join(', ')}`);
   return Object.entries(readRegistry(config.root)).flatMap(([id, claim]) => {
     const role = roles.get(claim.role);
     const wanted = only.length === 0 || only.includes(claim.role);
-    return role && wanted && UUID.test(id) ? [{ id, role }] : [];
+    return role && wanted && UUID.test(id) ? [{ id, role, folder: claimFolder(claim) }] : [];
   });
 }
 
@@ -122,6 +123,8 @@ interface Job {
   role: TeamRole;
   id: string;
   args: string[];
+  /** Relative to the team root. */
+  folder: string;
   done?: () => void;
 }
 
@@ -133,7 +136,6 @@ function runJobs(
   dryRun: boolean,
   run: ClaudeRunner,
 ) {
-  const cwd = join(config.root, ROLES_DIR);
   let failed = 0;
   let spent = 0;
   for (const job of jobs) {
@@ -141,7 +143,7 @@ function runJobs(
       out(`claude ${job.args.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}`);
       continue;
     }
-    const result = run(job.args, cwd);
+    const result = run(job.args, join(config.root, job.folder));
     spent += costOf(result.stdout);
     if (result.code !== 0) {
       failed++;
@@ -178,7 +180,8 @@ export function seedSessions(
       role,
       id,
       args: seedArgs(role, id),
-      done: () => recordClaim(config.root, id, role.id),
+      folder: '.',
+      done: () => recordClaim(config.root, id, role.id, '.'),
     };
   });
   return runJobs(config, jobs, 'seeded', options.dryRun ?? false, run);
@@ -196,13 +199,18 @@ export function fixModels(
     out('No claimed sessions to fix.');
     return 0;
   }
-  const jobs = sessions.map(({ id, role }) => ({ role, id, args: fixArgs(role, id) }));
+  const jobs = sessions.map(({ id, role, folder }) => ({
+    role,
+    id,
+    folder,
+    args: fixArgs(role, id),
+  }));
   return runJobs(config, jobs, 'set', dryRun, run);
 }
 
 const USAGE = `Usage: ats seed-sessions [--team DIR] [--force] [--dry-run]
        ats seed-sessions --fix-models [role…] [--team DIR] [--dry-run]
-Puts every role in the session list of roles/, named, on its own model and effort.
+Puts every role in the team folder's session list, named, on its own model and effort.
 --fix-models puts claimed sessions back on their roles' models. Each session costs one turn.`;
 
 export async function run(args: string[]): Promise<number> {

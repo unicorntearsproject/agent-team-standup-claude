@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { type TeamRole, teamRoles } from '../catalog.ts';
 import type { TeamConfig } from '../config/types.ts';
 import { compilePolicy, settingsPermissions } from '../guard/index.ts';
-import { FRAMEWORK_DIR, ROLES_DIR, STATE_DIR } from '../paths.ts';
+import { FRAMEWORK_DIR, ROLES_DIR, ROOT_CLAUDE_DIR, STATE_DIR } from '../paths.ts';
 import { renderTemplate } from '../template.ts';
 import { templateContext } from './context.ts';
 import { GENERATED_MARK, roleCommand, roleDocument, roster, teamRules } from './documents.ts';
@@ -31,6 +31,17 @@ function markdownFiles(...parts: string[]): string[] {
   return readdirSync(join(FRAMEWORK_DIR, ...parts))
     .filter((name) => name.endsWith('.md'))
     .sort();
+}
+
+/** The team root's CLAUDE.md: the team rules, imported from `roles/`. */
+function rootRules(): string {
+  return [
+    GENERATED_MARK,
+    `@../${ROLES_DIR}/CLAUDE.md`,
+    '',
+    `Paths in the team rules and role briefs are relative to the file they come from, under \`${ROLES_DIR}/\`: \`rules/safety.md\` is \`${ROLES_DIR}/rules/safety.md\`.`,
+    '',
+  ].join('\n');
 }
 
 /** Every generated file for the team (or only for `only` roles, plus the shared files). */
@@ -79,6 +90,11 @@ export function planFiles(
   add(`${ROLES_DIR}/.claude/settings.json`, json(rootSettings(config, permissions)));
   add(`${ROLES_DIR}/.claude/commands/role.md`, roleCommand(roles));
   for (const agent of agentFiles) add(`${ROLES_DIR}/.claude/agents/${agent.name}`, agent.text);
+  // The same tab layout at the team root, so the team folder itself can be opened.
+  add(`${ROOT_CLAUDE_DIR}/settings.json`, json(rootSettings(config, permissions)));
+  add(`${ROOT_CLAUDE_DIR}/CLAUDE.md`, rootRules());
+  add(`${ROOT_CLAUDE_DIR}/commands/role.md`, roleCommand(roles, ROLES_DIR));
+  for (const agent of agentFiles) add(`${ROOT_CLAUDE_DIR}/agents/${agent.name}`, agent.text);
 
   for (const role of roles) {
     if (only && only.length > 0 && !only.includes(role.id)) continue;

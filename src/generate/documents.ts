@@ -101,7 +101,8 @@ export function roleDocument(config: TeamConfig, role: TeamRole, renderedBrief: 
 }
 
 /** roles/.claude/commands/role.md: the `/role <name>` command for the tab layout. */
-export function roleCommand(roles: TeamRole[]): string {
+/** The `/role` command; `rolesPath` is where the role folders are from the tab's folder. */
+export function roleCommand(roles: TeamRole[], rolesPath = '.'): string {
   const list = roles.map((role) => `\`${role.id}\``).join(', ');
   return [
     '---',
@@ -111,7 +112,8 @@ export function roleCommand(roles: TeamRole[]): string {
     '<!-- ats-role: $ARGUMENTS -->',
     `You are now the team's \`$ARGUMENTS\` role. The roles on this team are: ${list}.`,
     '',
-    'The role brief has been loaded for you by the team hook. If you do not see it above, read `./$ARGUMENTS/CLAUDE.md` and every rule file it imports from `./$ARGUMENTS/.rules/`.',
+    'The role brief has been loaded for you by the team hook. If you do not see it above, read ' +
+      `\`${rolesPath}/$ARGUMENTS/CLAUDE.md\` and every rule file it imports from \`${rolesPath}/$ARGUMENTS/.rules/\`.`,
     'Then report in two lines: your session name and that your setup is in order. Wait for work.',
     '',
   ].join('\n');

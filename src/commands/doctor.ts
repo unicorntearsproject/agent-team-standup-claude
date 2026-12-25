@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 import { teamRoles } from '../catalog.ts';
 import type { TeamConfig } from '../config/types.ts';
 import { planFiles } from '../generate/plan.ts';
-import { readManifest, sha256 } from '../generate/prepare.ts';
+import { foreignFile, readManifest, sha256 } from '../generate/prepare.ts';
 import { out } from '../log.ts';
 import { CLI_ENTRY, ROLES_DIR } from '../paths.ts';
 import { VERSION } from '../version.ts';
@@ -66,14 +66,19 @@ export function generatedChecks(config: TeamConfig): Check[] {
     return existsSync(file) && sha256(readFileSync(file, 'utf8')) !== hash;
   });
   for (const [path] of edited) {
+    const kept = foreignFile(path, readFileSync(join(config.root, path), 'utf8'), manifest);
     checks.push({
       status: 'WARN',
-      text: `${path} was edited by hand; the edit is lost at the next prepare (use overrides/)`,
+      text: kept
+        ? `${path} was edited by hand; prepare leaves it alone, so it no longer updates`
+        : `${path} was edited by hand; the edit is lost at the next prepare (use overrides/)`,
     });
   }
   const stale = planFiles(config).files.filter((file) => {
     const target = join(config.root, file.path);
-    return !existsSync(target) || readFileSync(target, 'utf8') !== file.content;
+    if (!existsSync(target)) return true;
+    const current = readFileSync(target, 'utf8');
+    return current !== file.content && !foreignFile(file.path, current, manifest);
   });
   checks.push(
     stale.length === 0
@@ -121,6 +126,8 @@ export function teamChecks(config: TeamConfig): Check[] {
     : '';
   if (!/^\/?roles\/?$/m.test(ignore))
     checks.push({ status: 'WARN', text: '.gitignore should list roles/ (generated files)' });
+  if (!/^\/?\.claude\/?$/m.test(ignore))
+    checks.push({ status: 'WARN', text: '.gitignore should list /.claude/ (generated files)' });
   return checks;
 }
 

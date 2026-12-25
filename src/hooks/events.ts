@@ -6,6 +6,7 @@
  * SessionStart and UserPromptSubmit may return `hookSpecificOutput.sessionTitle` (same effect
  * as `/rename`) and `additionalContext` (added to the conversation).
  */
+import { isAbsolute, relative } from 'node:path';
 import { type TeamRole, teamRoles } from '../catalog.ts';
 import type { TeamConfig } from '../config/types.ts';
 import { ASKING_ROLE } from '../generate/settings.ts';
@@ -17,7 +18,16 @@ export interface HookInput {
   hook_event_name?: string;
   source?: string;
   prompt?: string;
+  cwd?: string;
   tool_input?: { command?: string };
+}
+
+/** The session's folder relative to the team root, if it is the root or inside it. */
+function folderOf(root: string, cwd: string | undefined): string | undefined {
+  if (!cwd) return undefined;
+  const path = relative(root, cwd).replaceAll('\\', '/');
+  if (path.startsWith('..') || isAbsolute(path)) return undefined;
+  return path === '' ? '.' : path;
 }
 
 export interface HookOutput {
@@ -85,7 +95,8 @@ export function tabPrompt(config: TeamConfig, input: HookInput): HookOutput | un
       `There is no "${id}" role on this team. Roles: ${names}.`,
     );
   }
-  if (input.session_id) recordClaim(config.root, input.session_id, role.id);
+  if (input.session_id)
+    recordClaim(config.root, input.session_id, role.id, folderOf(config.root, input.cwd));
   const brief =
     expandedBrief(config.root, role.id) ?? `Run \`ats prepare ${role.id}\`, then try again.`;
   return output(

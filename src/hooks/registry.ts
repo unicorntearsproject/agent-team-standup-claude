@@ -8,11 +8,21 @@ import { dirname, join } from 'node:path';
 import { writeFileAtomic } from '../fsx.ts';
 import { tryLock } from '../hub/lock.ts';
 import { log } from '../log.ts';
-import { STATE_DIR } from '../paths.ts';
+import { ROLES_DIR, STATE_DIR } from '../paths.ts';
 
 export interface Claim {
   role: string;
   claimed: string;
+  /**
+   * The folder the session runs in, relative to the team root: `.` for the root, `roles` for
+   * the roles folder. Claims recorded before 0.2.0 have none and ran in `roles`.
+   */
+  folder?: string;
+}
+
+/** The folder a claim's session runs in, relative to the team root. */
+export function claimFolder(claim: Claim): string {
+  return claim.folder ?? ROLES_DIR;
 }
 
 type Registry = Record<string, Claim>;
@@ -42,8 +52,17 @@ function pause(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-/** Records that `sessionId` is now `role`. Waits briefly if another tab is writing. */
-export function recordClaim(root: string, sessionId: string, role: string, now = new Date()): void {
+/**
+ * Records that `sessionId` is now `role`, running in `folder` (relative to the team root;
+ * omitted when unknown). Waits briefly if another tab is writing.
+ */
+export function recordClaim(
+  root: string,
+  sessionId: string,
+  role: string,
+  folder?: string,
+  now = new Date(),
+): void {
   mkdirSync(dirname(file(root)), { recursive: true });
   const lockFile = `${file(root)}.lock`;
   let release = tryLock(lockFile);
@@ -54,7 +73,11 @@ export function recordClaim(root: string, sessionId: string, role: string, now =
   if (!release) throw new Error(`could not lock ${lockFile}`);
   try {
     const registry = readRegistry(root);
-    registry[sessionId] = { role, claimed: now.toISOString() };
+    registry[sessionId] = {
+      role,
+      claimed: now.toISOString(),
+      ...(folder !== undefined ? { folder } : {}),
+    };
     writeFileAtomic(file(root), `${JSON.stringify(registry, null, 2)}\n`);
   } finally {
     release();

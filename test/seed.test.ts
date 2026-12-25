@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { teamRoles } from '../src/catalog.ts';
 import {
@@ -46,7 +47,7 @@ test('every role is seeded on its own model and effort, including per-role overr
   }
 });
 
-test('seeding runs in roles/, records claims only for runs that succeed, and skips seeded roles', () => {
+test('seeding runs at the team root, records claims only for runs that succeed, and skips seeded roles', () => {
   const root = exampleTeam();
   const config = loadTeam(root);
   recordClaim(root, 'existing', 'code');
@@ -63,7 +64,10 @@ test('seeding runs in roles/, records claims only for runs that succeed, and ski
   const failed = seedSessions(config, {}, runner, ids());
   const roles = teamRoles(config).map((r) => r.id);
   assert.equal(calls.length, roles.length - 1, 'code already had a session');
-  assert.ok(calls.every((c) => c.cwd.endsWith('/roles')));
+  assert.ok(calls.every((c) => c.cwd === root));
+  assert.ok(
+    Object.entries(readRegistry(root)).every(([id, c]) => id === 'existing' || c.folder === '.'),
+  );
   assert.equal(failed, 1);
   const claimed = Object.values(readRegistry(root))
     .map((c) => c.role)
@@ -91,16 +95,20 @@ const ID_CODE = '22222222-2222-4222-8222-222222222222';
 test('fix-models resumes each claimed session once on its role model and effort', () => {
   const root = exampleTeam();
   const config = loadTeam(root);
-  recordClaim(root, ID_QA, 'qa');
-  recordClaim(root, ID_CODE, 'code');
+  recordClaim(root, ID_QA, 'qa'); // recorded before claims had a folder: roles/
+  recordClaim(root, ID_CODE, 'code', '.');
   recordClaim(root, 'not-a-session-id', 'auditor');
   recordClaim(root, '33333333-3333-4333-8333-333333333333', 'marketing'); // no longer on the team
   const calls: string[][] = [];
-  const failed = fixModels(config, [], false, (args) => {
+  const folders = new Map<string, string>();
+  const failed = fixModels(config, [], false, (args, cwd) => {
     calls.push(args);
+    folders.set(args[args.indexOf('--resume') + 1] ?? '', cwd);
     return { code: 0, stdout: '{}', stderr: '' };
   });
   assert.equal(failed, 0);
+  assert.equal(folders.get(ID_QA), join(root, 'roles'), 'each session resumes where it lives');
+  assert.equal(folders.get(ID_CODE), root);
   const roles = new Map(teamRoles(config).map((r) => [r.id, r]));
   const resumed = calls.map((a) => a[a.indexOf('--resume') + 1]).sort();
   assert.deepEqual(resumed, [ID_QA, ID_CODE].sort());

@@ -61,14 +61,14 @@ export async function start(args: string[]): Promise<number> {
 export async function open(args: string[]): Promise<number> {
   const { values, role: id } = parse(args);
   if (values.help) {
-    out('Usage: ats open [role] [--team DIR]   (no role: the roles/ folder, for a tab per role)');
+    out('Usage: ats open [role] [--team DIR]   (no role: the team folder, for a tab per role)');
     return 0;
   }
   const config = loadTeamFrom(values.team);
   if (id && !teamRoles(config).some((r) => r.id === id))
     throw new UsageError(`"${id}" is not on this team`);
   writePlan(config.root, planFiles(config, id ? [id] : []).files);
-  const folder = id ? join(config.root, ROLES_DIR, id) : join(config.root, ROLES_DIR);
+  const folder = id ? join(config.root, ROLES_DIR, id) : config.root;
   const result = spawnSync('code', [id ? '--new-window' : '--reuse-window', folder], {
     stdio: 'inherit',
     shell: process.platform === 'win32',

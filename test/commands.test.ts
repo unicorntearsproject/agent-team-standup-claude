@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { withTeamDefaults } from '../src/commands/board.ts';
@@ -42,6 +42,37 @@ test('doctor: missing projects and an un-ignored roles folder are warnings', () 
   assert.ok(texts.some((t) => /^WARN project acme-web: .* not found/.test(t)));
   assert.ok(texts.some((t) => /^WARN the hub is on but not checked out/.test(t)));
   assert.ok(texts.some((t) => /^WARN \.gitignore should list roles\//.test(t)));
+  assert.ok(texts.some((t) => /^WARN \.gitignore should list \/\.claude\//.test(t)));
+});
+
+test('prepare never overwrites a team root file it did not write, and doctor says so', () => {
+  const root = exampleTeam();
+  const config = loadTeam(root);
+  mkdirSync(join(root, '.claude'));
+  writeFileSync(join(root, '.claude', 'settings.json'), '{"mine": true}\n');
+  const first = writePlan(root, planFiles(config).files);
+  assert.deepEqual(first.skipped, ['.claude/settings.json']);
+  assert.equal(readFileSync(join(root, '.claude', 'settings.json'), 'utf8'), '{"mine": true}\n');
+  assert.ok(first.written.includes('.claude/CLAUDE.md'));
+  const texts = generatedChecks(config).map((c) => `${c.status} ${c.text}`);
+  assert.ok(
+    texts.some((t) => /^OK .*up to date/.test(t)),
+    'a kept file is not stale',
+  );
+  // A file ats wrote is still updated, and one edited after that is then kept.
+  writeFileSync(join(root, '.claude', 'CLAUDE.md'), 'edited\n');
+  assert.deepEqual(writePlan(root, planFiles(config).files).skipped, [
+    '.claude/settings.json',
+    '.claude/CLAUDE.md',
+  ]);
+  assert.ok(
+    generatedChecks(config).some((c) =>
+      /\.claude\/CLAUDE\.md was edited by hand; prepare leaves it alone/.test(c.text),
+    ),
+  );
+  // roles/ belongs to ats: a hand edit there is overwritten.
+  writeFileSync(join(root, 'roles', 'qa', 'CLAUDE.md'), 'edited\n');
+  assert.ok(writePlan(root, planFiles(config).files).written.includes('roles/qa/CLAUDE.md'));
 });
 
 test('board commands get the team defaults unless given on the command line', () => {

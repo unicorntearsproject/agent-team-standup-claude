@@ -85,6 +85,16 @@ test('madeCommit spots git commits, including with global options', () => {
   assert.ok(!madeCommit('git log --grep commit'));
 });
 
+test('a tab claim records the folder the tab runs in', () => {
+  const config = preparedTeam();
+  tabPrompt(config, { session_id: 'root-tab', prompt: '/role qa', cwd: config.root });
+  tabPrompt(config, { session_id: 'roles-tab', prompt: '/role qa', cwd: `${config.root}/roles` });
+  tabPrompt(config, { session_id: 'away-tab', prompt: '/role qa', cwd: '/elsewhere' });
+  assert.equal(lookupClaim(config.root, 'root-tab')?.folder, '.');
+  assert.equal(lookupClaim(config.root, 'roles-tab')?.folder, 'roles');
+  assert.equal(lookupClaim(config.root, 'away-tab')?.folder, undefined);
+});
+
 test('in the tab layout only the Strategist and unclaimed tabs may use the question tool', () => {
   const config = preparedTeam();
   tabPrompt(config, { session_id: 'tab-s', prompt: '/role strategist' });

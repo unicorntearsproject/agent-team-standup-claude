@@ -34,14 +34,18 @@ Open a Claude session in each window. The folder's start-up hook names it for th
 ## VS Code, one window with a tab per role (`vscode-tabs`)
 
 ```sh
-yarn ats open                # roles/ in the current window
+yarn ats open                # the team folder in the current window
 ```
+
+Open the team folder itself: `ats prepare` generates its `.claude/` folder (settings, the team rules, the `/role` command and the sub-agents; git-ignored), so a Claude tab started there works directly. The `roles/` folder works the same way, for teams that already keep their tabs there. A file in the team folder's `.claude/` that ats didn't write is never overwritten; `ats prepare` and `ats doctor` say when one is kept.
 
 1. Open a new Claude tab.
 2. Type `/role qa` (any role id from `roles/TEAM.md`). The tab is renamed `ACME QA Team` and gets the QA brief.
 3. Repeat for each role you want open.
 
-To skip step 2 for every role, run `yarn ats seed-sessions` once. It runs one short, hidden Claude turn per role in `roles/` (`claude -p "/role <id>"` with a session id it picks and the role's session name), so each role shows up in the extension's session list already named and briefed. Click one to open it as a tab. Each session is seeded on its role's own model and effort from `TEAM.md`, because a session keeps the model its turns ran on; there is no option to seed on another model. It costs one model turn per role and prints the total. Roles that already have a session are skipped (`--force` seeds new ones; `--dry-run` only prints the commands).
+To skip step 2 for every role, run `yarn ats seed-sessions` once. It runs one short, hidden Claude turn per role in the team folder (`claude -p "/role <id>"` with a session id it picks and the role's session name), so each role shows up in the extension's session list already named and briefed. Click one to open it as a tab. Each session is seeded on its role's own model and effort from `TEAM.md`, because a session keeps the model its turns ran on; there is no option to seed on another model. It costs one model turn per role and prints the total. Roles that already have a session are skipped (`--force` seeds new ones; `--dry-run` only prints the commands).
+
+VS Code lists sessions by folder, so sessions seeded in `roles/` by an earlier version stay in the session list of `roles/`. Keep opening `roles/` for those, or seed new sessions in the team folder with `--force`. `--fix-models` resumes each session in the folder it was made in.
 
 If a role's session runs on the wrong model (for example, after you change its model in `team.toml`), `yarn ats seed-sessions --fix-models [role…]` resumes each claimed session for one short turn on its role's model and effort, which become the session's latest. Resuming re-reads the conversation, so it costs more than a seed, and more for long conversations.
 
