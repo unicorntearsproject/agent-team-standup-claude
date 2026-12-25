@@ -1,7 +1,7 @@
 # ADR 0001: The framework and each team live in separate repositories
 
 - **Date:** 2026-12-02
-- **Status:** Accepted
+- **Status:** Accepted. Its placement part (team beside its projects) is superseded by [ADR 0006](0006-one-folder-per-product.md).
 
 ## Context
 

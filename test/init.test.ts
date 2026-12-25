@@ -12,8 +12,13 @@ import { writePlan } from '../src/generate/prepare.ts';
 import { checkAnswers, defaultPrefix } from '../src/init/answers.ts';
 import { checkAws, principalArn } from '../src/init/aws-check.ts';
 import { frameworkSpec } from '../src/init/command.ts';
-import { askAnswers, type Prompter, siblingRepos } from '../src/init/questions.ts';
-import { FRAMEWORK_SPEC, scaffold, yarnrc } from '../src/init/scaffold.ts';
+import {
+  askAnswers,
+  type Prompter,
+  siblingRepos,
+  suggestedProjects,
+} from '../src/init/questions.ts';
+import { FRAMEWORK_SPEC, nestedProjects, scaffold, yarnrc } from '../src/init/scaffold.ts';
 
 function scripted(answers: Record<string, string>): Prompter & { asked: string[] } {
   const asked: string[] = [];
@@ -133,6 +138,29 @@ test('the questions ask one add-or-skip per role and skip the hub role without a
   assert.ok(!answers.roles.includes('debugger'));
   assert.ok(!answers.roles.includes('marketing'), 'optional roles default to no');
   assert.deepEqual(answers.projects, [{ name: 'web', path: '../web' }]);
+});
+
+test('projects inside the team folder are suggested first and kept out of its git', async () => {
+  const team = mkdtempSync(join(tmpdir(), 'ats-nested-'));
+  mkdirSync(join(team, 'game', '.git'), { recursive: true });
+  mkdirSync(join(team, 'notes'));
+  assert.deepEqual(suggestedProjects(team), ['game']);
+  const answers = await askAnswers(
+    team,
+    scripted({ 'Team name': 'Acme', 'shared wiki hub': 'n', 'in-flight board': 'n' }),
+  );
+  assert.deepEqual(answers.projects, [{ name: 'game', path: 'game' }]);
+  const mixed = checkAnswers({
+    name: 'Acme',
+    projects: [{ path: 'game' }, { path: './apps/site/' }, { path: '../web' }, { path: '/srv/x' }],
+  });
+  assert.deepEqual(nestedProjects(mixed), ['/game/', '/apps/site/']);
+  scaffold(team, mixed, 'portal:../framework');
+  const ignore = readFileSync(join(team, '.gitignore'), 'utf8');
+  assert.match(ignore, /^\/game\/$/m);
+  assert.match(ignore, /^\/apps\/site\/$/m);
+  assert.doesNotMatch(ignore, /web|srv/);
+  assert.equal(loadTeam(team).projects[0]?.path, join(team, 'game'));
 });
 
 test('the AWS check reads identity, simulates permissions and reports what is missing', () => {

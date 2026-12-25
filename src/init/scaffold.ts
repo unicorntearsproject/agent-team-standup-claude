@@ -4,7 +4,7 @@
  * overrides folder. Existing files are never overwritten.
  */
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, normalize } from 'node:path';
 import { stringify } from 'smol-toml';
 import { writeFileAtomic } from '../fsx.ts';
 import { type Answers, DEFAULT_PACKS } from './answers.ts';
@@ -108,6 +108,24 @@ node_modules/
 .pnp.*
 `;
 
+/**
+ * The project paths that lie inside the team folder, as `.gitignore` entries. Each such
+ * project is its own git repository, so the team repository must never track it.
+ */
+export function nestedProjects(answers: Answers): string[] {
+  return answers.projects.flatMap((project) => {
+    const path = normalize(project.path).replaceAll('\\', '/').replace(/\/+$/, '');
+    if (isAbsolute(path) || path === '.' || path === '..' || path.startsWith('../')) return [];
+    return [`/${path}/`];
+  });
+}
+
+function gitignore(answers: Answers): string {
+  const nested = nestedProjects(answers);
+  if (nested.length === 0) return GITIGNORE;
+  return `${GITIGNORE}\n# Projects inside the team folder: each is its own git repository\n${nested.join('\n')}\n`;
+}
+
 function readme(answers: Answers): string {
   return `# ${answers.name} team
 
@@ -153,7 +171,7 @@ export function scaffold(root: string, answers: Answers, frameworkSpec = FRAMEWO
   const files: [string, string][] = [
     ['team.toml', teamToml(answers)],
     ['package.json', packageJson(answers, frameworkSpec)],
-    ['.gitignore', GITIGNORE],
+    ['.gitignore', gitignore(answers)],
     // Hooks call the framework by its path on disk, so packages must be real folders (no PnP).
     ['.yarnrc.yml', yarnrc(frameworkSpec)],
     ['README.md', readme(answers)],

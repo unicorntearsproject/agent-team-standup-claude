@@ -2,7 +2,7 @@
 
 - **Owner:** Unicorn Tears Project
 - **Status:** Maintained
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-25
 
 The usual way to set up a team: a person asks an agent they already use to do it. If you are that agent, follow these steps in order. The person makes every choice; you collect their answers and run the commands.
 
@@ -19,10 +19,10 @@ git --version
 
 ## 2. Find the place
 
-The team folder goes **beside** the projects it serves, in their parent folder (see [Getting started](getting-started.md#where-the-team-goes)). List the git repositories in that parent folder and ask the person:
+Each product gets one folder that holds everything: the team files at its top, and the project repositories inside it ([Getting started](getting-started.md#where-the-team-goes)). Ask the person:
 
-- Which of these projects should the team work on?
-- What should the team folder be called? Suggest `<name>-team`.
+- What is the product's folder? It becomes the team folder. Suggest one under their usual projects folder, named for the product.
+- Which repositories should the team work on? List the git repositories already in that folder. A project that isn't there yet can be cloned or `git init`ed inside it before init. Don't create a remote repository without their go.
 
 ## 3. Ask the questions
 
@@ -45,7 +45,7 @@ Write the answers as JSON, outside any repository (for example, in your scratch 
   "name": "Acme Widgets",
   "prefix": "AW",
   "owner": "Sam",
-  "projects": [{ "path": "../acme-web" }, { "path": "../acme-infra" }],
+  "projects": [{ "path": "web" }, { "path": "infra" }],
   "frontend": "vscode-tabs",
   "hub": { "enabled": true, "repo": "git@example.com:acme/acme-hub.git" },
   "board": { "enabled": true, "hosting": "aws", "aws": { "profile": "acme", "region": "us-east-1" } },
@@ -54,7 +54,7 @@ Write the answers as JSON, outside any repository (for example, in your scratch 
 }
 ```
 
-- Project paths are relative to the team folder.
+- Project paths are relative to the team folder. Projects inside it are added to its `.gitignore`.
 - Leave out `hub.repo` if they don't have one yet.
 - `board.hosting` is `wiki` or `aws`. `aws` needs `board.aws`.
 - `packs` replaces the default list, so include the defaults you keep. `core` is always added.
@@ -62,7 +62,7 @@ Write the answers as JSON, outside any repository (for example, in your scratch 
 
 ## 5. Run init
 
-From the parent folder:
+From anywhere:
 
 ```sh
 npx -y github:unicorntearsproject/agent-team-standup-claude init <team-folder> --answers <answers.json>

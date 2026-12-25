@@ -2,7 +2,7 @@
 
 - **Owner:** Unicorn Tears Project
 - **Status:** Maintained
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-25
 
 How a person sets up a team by hand. Most people instead ask an agent to do it: see [Setup for agents](setup-for-agents.md).
 
@@ -15,23 +15,26 @@ How a person sets up a team by hand. Most people instead ask an agent to do it: 
 
 ## Where the team goes
 
-A team is its own folder, usually its own git repository, **beside** the projects it works on:
+**One folder per product, holding everything.** The team folder is the product's folder, and the project repositories live inside it ([ADR 0006](adr/0006-one-folder-per-product.md)):
 
 ```text
-work/
-├── acme-web/        a project
-├── acme-infra/      another project
-└── acme-team/       the team: team.toml, overrides/, notes/, and generated roles/
+acme/                the team: team.toml, notes/, overrides/, generated roles/
+├── web/             a project, its own git repository
+└── infra/           another project, its own git repository
 ```
 
-One team can serve several projects. `team.toml` lists each one by its path relative to the team folder. A team folder inside a single project (`acme-web/team/`) also works; give the project's path as `..`.
+`team.toml` lists each project by its path from the team folder (`web`). `ats init` adds each project inside the team folder to the team's `.gitignore`, so the team repository never tracks a project's files. Projects elsewhere also work (`../site`, or an absolute path) when one project is shared by several teams.
+
+A JavaScript project inside the team folder needs its own `yarn.lock` (an empty file will do). Without it, Yarn treats the project as part of the team's own install.
 
 ## Create the team
 
-From the parent folder:
+Create the product folder and clone or `git init` its projects inside it, then run init in it:
 
 ```sh
-npx -y github:unicorntearsproject/agent-team-standup-claude init acme-team
+mkdir acme && cd acme
+git clone <web repository> web
+npx -y github:unicorntearsproject/agent-team-standup-claude init .
 ```
 
 `ats init` asks a few questions about the team, then one add-or-skip question per role. The Strategist is always on. The hub role is offered only if you use the shared wiki hub. Init then writes the team's files, runs `yarn install`, and runs `yarn ats prepare` to generate the role folders.
@@ -41,7 +44,7 @@ To try it from a local checkout of the framework, pass `--framework portal:/path
 ## Start working
 
 ```sh
-cd acme-team
+cd acme
 yarn ats start strategist
 ```
 

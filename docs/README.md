@@ -25,3 +25,4 @@ Every page, with one line on what it covers.
 - [ADR 0003](adr/0003-one-source-of-truth.md): one source of truth; role folders are generated.
 - [ADR 0004](adr/0004-front-ends-and-session-names.md): three front-ends, with session names set by hooks.
 - [ADR 0005](adr/0005-in-flight-board-hosting.md): how the in-flight board is hosted on AWS, and why.
+- [ADR 0006](adr/0006-one-folder-per-product.md): one folder per product; projects live inside the team folder.

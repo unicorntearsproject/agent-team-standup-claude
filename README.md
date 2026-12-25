@@ -17,24 +17,24 @@ Stand up a team of Claude Code agents that work together like a real team. A Str
 
 ## How it fits together
 
-Your team is a small repository of its own, beside your projects. It holds a `team.toml` and the framework as a dependency:
+Each product gets one folder that holds everything. The folder itself is the team, a small repository with a `team.toml` and the framework as a dependency, and your project repositories live inside it:
 
 ```text
 ~/projects/
-  acme-team/        # your team: team.toml, notes, overrides, the hub
-  acme-web/         # your projects, listed in team.toml
-  acme-infra/
+  acme/             # your team: team.toml, notes, overrides, the hub
+    web/            # your projects, each its own git repository, listed in team.toml
+    infra/
 ```
 
 `ats prepare` generates one folder per role, with its rules, guard and settings. You open a session in that folder in any front-end.
 
 ## Quick start
 
-The easy way: ask an agent you already use to set up a team, pointing it at [docs/setup-for-agents.md](docs/setup-for-agents.md). By hand, from the folder that holds your projects:
+The easy way: ask an agent you already use to set up a team, pointing it at [docs/setup-for-agents.md](docs/setup-for-agents.md). By hand, from the product's folder, with its projects cloned inside it:
 
 ```sh
-npx -y github:unicorntearsproject/agent-team-standup-claude init acme-team
-cd acme-team
+cd ~/projects/acme
+npx -y github:unicorntearsproject/agent-team-standup-claude init .
 yarn ats start strategist
 ```
 

@@ -41,15 +41,14 @@ async function yes(prompter: Prompter, question: string, fallback: boolean): Pro
   return answer.startsWith('y');
 }
 
-/** Folders beside the team folder that are git repositories: the likely projects. */
-export function siblingRepos(teamDir: string): string[] {
-  const parent = dirname(teamDir);
+/** The git repositories directly inside `dir`, other than `skip`, sorted by name. */
+function gitRepos(dir: string, skip?: string): string[] {
   try {
-    return readdirSync(parent)
-      .filter((name) => join(parent, name) !== teamDir)
+    return readdirSync(dir)
+      .filter((name) => join(dir, name) !== skip)
       .filter((name) => {
         try {
-          return statSync(join(parent, name, '.git')).isDirectory();
+          return statSync(join(dir, name, '.git')).isDirectory();
         } catch {
           return false;
         }
@@ -58,6 +57,20 @@ export function siblingRepos(teamDir: string): string[] {
   } catch {
     return [];
   }
+}
+
+/** Folders beside the team folder that are git repositories: likely projects. */
+export function siblingRepos(teamDir: string): string[] {
+  return gitRepos(dirname(teamDir), teamDir);
+}
+
+/**
+ * The suggested project paths, relative to the team folder: repositories inside it (the
+ * recommended single-folder layout), else repositories beside it.
+ */
+export function suggestedProjects(teamDir: string): string[] {
+  const inside = gitRepos(teamDir);
+  return inside.length > 0 ? inside : siblingRepos(teamDir).map((name) => `../${name}`);
 }
 
 async function askBoard(prompter: Prompter, runAws: AwsRunner): Promise<Answers['board']> {
@@ -98,16 +111,22 @@ export async function askAnswers(
   const name = await prompter.ask('Team name:', 'My Team');
   const prefix = await prompter.ask('Session name prefix:', defaultPrefix(name));
   const owner = await prompter.ask('Your name (how the agents will refer to you):', 'the owner');
-  const siblings = siblingRepos(teamDir);
   const projectList = await prompter.ask(
-    'Projects this team works on (folders beside this one, comma-separated):',
-    siblings.join(', '),
+    'Projects this team works on (paths from this folder, such as game or ../site, comma-separated):',
+    suggestedProjects(teamDir).join(', '),
   );
   const projects = projectList
     .split(',')
     .map((p) => p.trim())
     .filter(Boolean)
-    .map((p) => ({ name: p, path: `../${p}` }));
+    .map((p) => ({
+      name:
+        p
+          .split(/[\\/]/)
+          .filter((part) => part !== '..')
+          .pop() ?? p,
+      path: p,
+    }));
   const frontend = await prompter.ask(
     `How will you run the sessions? (${FRONTENDS.join(' | ')})`,
     'cli',
