@@ -11,6 +11,7 @@ import {
   seedArgs,
   run as seedCommand,
   seedSessions,
+  stoppedAtTurnLimit,
 } from '../src/commands/seed.ts';
 import { loadTeam } from '../src/config/load.ts';
 import { readRegistry, recordClaim } from '../src/hooks/registry.ts';
@@ -79,6 +80,17 @@ test('seeding runs at the team root, records claims only for runs that succeed, 
     'a rerun retries only the failure',
   );
   assert.equal(rolesToSeed(config, true).length, roles.length);
+});
+
+test('a run that stops at the turn limit still counts as seeded', () => {
+  const root = exampleTeam();
+  const config = loadTeam(root);
+  const limit = JSON.stringify({ type: 'result', subtype: 'error_max_turns', total_cost_usd: 0.5 });
+  const failed = seedSessions(config, {}, () => ({ code: 1, stdout: limit, stderr: '' }), ids());
+  assert.equal(failed, 0);
+  assert.equal(Object.keys(readRegistry(root)).length, teamRoles(config).length);
+  assert.ok(!stoppedAtTurnLimit(JSON.stringify({ subtype: 'error_during_execution' })));
+  assert.ok(!stoppedAtTurnLimit('not json'));
 });
 
 test('a dry run runs nothing and records nothing', () => {

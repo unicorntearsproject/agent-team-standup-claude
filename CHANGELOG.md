@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `ats seed-sessions` reported a role as failed when its seeding turn stopped at the turn limit, though the session was made and named. Such a run now counts as seeded.
 - A configuration error printed a stack trace that buried the list of problems. Configuration and usage errors now print only their message; an unexpected error's stack is logged at debug level.
 
 ## [0.1.0] - 2026-12-04

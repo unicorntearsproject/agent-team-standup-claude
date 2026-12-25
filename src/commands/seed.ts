@@ -110,13 +110,31 @@ export function sessionsToFix(
   });
 }
 
-function costOf(stdout: string): number {
+interface RunResult {
+  total_cost_usd?: unknown;
+  subtype?: unknown;
+}
+
+function parsed(stdout: string): RunResult {
   try {
-    const cost = (JSON.parse(stdout) as { total_cost_usd?: unknown }).total_cost_usd;
-    return typeof cost === 'number' ? cost : 0;
+    return JSON.parse(stdout) as RunResult;
   } catch {
-    return 0;
+    return {};
   }
+}
+
+function costOf(stdout: string): number {
+  const cost = parsed(stdout).total_cost_usd;
+  return typeof cost === 'number' ? cost : 0;
+}
+
+/**
+ * A run that stopped at `--max-turns` exits 1 with `subtype: "error_max_turns"` (checked
+ * against Claude Code 2.1.358, 2026-12-25), but its session exists and is named: a role on
+ * high effort may spend its turns checking its setup. That counts as done.
+ */
+export function stoppedAtTurnLimit(stdout: string): boolean {
+  return parsed(stdout).subtype === 'error_max_turns';
 }
 
 interface Job {
@@ -145,13 +163,17 @@ function runJobs(
     }
     const result = run(job.args, join(config.root, job.folder));
     spent += costOf(result.stdout);
-    if (result.code !== 0) {
+    const limited = result.code !== 0 && stoppedAtTurnLimit(result.stdout);
+    if (result.code !== 0 && !limited) {
       failed++;
       log.error(`${job.role.session}: claude exited ${result.code}: ${result.stderr.trim()}`);
       continue;
     }
     job.done?.();
-    out(`${job.role.session}: ${verb} on ${job.role.model}, ${job.role.effort} effort (${job.id})`);
+    const note = limited ? '; it stopped at the turn limit, which is fine' : '';
+    out(
+      `${job.role.session}: ${verb} on ${job.role.model}, ${job.role.effort} effort (${job.id})${note}`,
+    );
   }
   if (!dryRun) out(`Done ${jobs.length - failed} of ${jobs.length}; cost $${spent.toFixed(2)}.`);
   return failed;
