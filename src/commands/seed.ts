@@ -175,7 +175,12 @@ function runJobs(
       `${job.role.session}: ${verb} on ${job.role.model}, ${job.role.effort} effort (${job.id})${note}`,
     );
   }
-  if (!dryRun) out(`Done ${jobs.length - failed} of ${jobs.length}; cost $${spent.toFixed(2)}.`);
+  if (!dryRun) {
+    out(`Done ${jobs.length - failed} of ${jobs.length}; cost $${spent.toFixed(2)}.`);
+    out(
+      "These sessions belong to the claude command's sign-in. If you switch VS Code to another account, use /role in new tabs instead.",
+    );
+  }
   return failed;
 }
 
