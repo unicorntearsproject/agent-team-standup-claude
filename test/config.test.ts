@@ -27,7 +27,7 @@ test('the example team loads, with tier models and a per-role override', () => {
   assert.equal(roles[0]?.id, 'strategist');
   const code = roles.find((role) => role.id === 'code');
   assert.equal(code?.effort, 'medium');
-  assert.equal(code?.model, 'fable');
+  assert.equal(code?.model, 'opus');
   assert.equal(config.projects[0]?.relative, '../acme-web');
   assert.ok(config.projects[0]?.path.endsWith('acme-web'));
 });

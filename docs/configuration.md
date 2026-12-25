@@ -43,12 +43,21 @@ effort = "medium"     # also: model, tier, title, rules (area rules to load), mc
 
 ## [tiers.\<name\>] and [agents.\<name\>]
 
-Each role names a model tier: `lead`, `deep`, `build` or `light`. A tier sets `model` (a Claude Code model alias or ID) and `effort`. Remap a tier for the whole team:
+Each role names a model tier. A tier sets `model` (a Claude Code model alias or ID) and `effort`. The defaults:
+
+| Tier | Model · effort | Roles |
+| --- | --- | --- |
+| `lead` | opus · low | Strategist |
+| `deep` | opus · xhigh | Auditor, Debugger, Security Response |
+| `build` | opus · low | Code Team, Design UX, Experiments |
+| `light` | sonnet · medium | QA, Doc Bot, Infra and the rest |
+
+Remap a tier for the whole team:
 
 ```toml
 [tiers.build]
-model = "opus"
-effort = "low"
+model = "sonnet"
+effort = "medium"
 ```
 
 `[agents.coder]` and `[agents.helper]` set the model and effort of the two sub-agent types. `[subagents] max` (default 2) caps how many sub-agents a role runs at once.

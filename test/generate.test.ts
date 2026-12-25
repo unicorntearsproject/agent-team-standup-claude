@@ -71,7 +71,7 @@ test('the settings ask list comes from the compiled guard policy', () => {
     'kubernetes pack is off',
   );
   assert.deepEqual(policy.packs, ['core', 'git', 'sql', 'terraform', 'aws']);
-  assert.equal(settings.model, 'fable');
+  assert.equal(settings.model, 'opus');
   assert.equal(settings.effortLevel, 'medium');
   assert.match(settings.hooks.PreToolUse[0].hooks[0].command, /guard --policy ".*guard\.json"$/);
 });
@@ -165,11 +165,11 @@ test('writePlan rewrites only what changed and records hashes', () => {
   assert.ok(dirname(root));
 });
 
-test('the Infra role runs on opus/medium and its rules carry the team account and ownership', () => {
+test('the Infra role runs on sonnet/medium and its rules carry the team account and ownership', () => {
   const { files } = planFiles(loadTeam(exampleTeam()));
   const file = (path: string) => files.find((f) => f.path === path)?.content ?? '';
   const settings = JSON.parse(file('roles/infra/.claude/settings.json'));
-  assert.equal(settings.model, 'opus');
+  assert.equal(settings.model, 'sonnet');
   assert.equal(settings.effortLevel, 'medium');
   const rules = file('roles/infra/.rules/infra.md');
   assert.match(rules, /`--profile acme` `--region us-east-1`/);

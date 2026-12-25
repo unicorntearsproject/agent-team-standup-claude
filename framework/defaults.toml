@@ -8,14 +8,14 @@ owner = "the owner"           # how agents refer to the person they work for
 # a model on one role ([roles.<id>] model/effort). Values are Claude Code model aliases or IDs.
 [tiers.lead]
 model = "opus"
-effort = "medium"
+effort = "low"
 
 [tiers.deep]
-model = "fable"
-effort = "medium"
+model = "opus"
+effort = "xhigh"
 
 [tiers.build]
-model = "fable"
+model = "opus"
 effort = "low"
 
 [tiers.light]
