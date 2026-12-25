@@ -21,7 +21,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- Docs and `ats seed-sessions` now warn that seeded sessions belong to the `claude` command's stored sign-in and refuse to continue after the VS Code extension switches accounts; `/role` in new tabs avoids it.
+- Docs and `ats seed-sessions` now say that seeded sessions are locked to the account they're seeded from, and how to seed from a chosen account (`CLAUDE_CONFIG_DIR`).
 - `ats seed-sessions` reported a role as failed when its seeding turn stopped at the turn limit, though the session was made and named. Such a run now counts as seeded.
 - A configuration error printed a stack trace that buried the list of problems. Configuration and usage errors now print only their message; an unexpected error's stack is logged at debug level.
 

@@ -178,7 +178,7 @@ function runJobs(
   if (!dryRun) {
     out(`Done ${jobs.length - failed} of ${jobs.length}; cost $${spent.toFixed(2)}.`);
     out(
-      "These sessions belong to the claude command's sign-in. If you switch VS Code to another account, use /role in new tabs instead.",
+      'Seeded sessions are locked to the account they were seeded from (claude auth status shows which).',
     );
   }
   return failed;
